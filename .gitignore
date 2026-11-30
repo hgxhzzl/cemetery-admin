@@ -30,6 +30,8 @@ device-agent/install.log
 # 设备 Agent 运行时产物:403 拒绝记录日志与可选的来源白名单配置 20261026 新增,
 device-agent/device-agent.log
 device-agent/device-agent.origins.json
+# 安装包自带的 node.exe(约95MB二进制,只随安装包分发,不进 Git) 20261128 新增,
+device-agent/node/
 *.zip
 .history
 .stylelintcache

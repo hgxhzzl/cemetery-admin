@@ -29,12 +29,19 @@ if (-not $isAdmin) {
     exit 1
 }
 
-$node = (Get-Command node.exe -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+# Prefer the node.exe bundled in this package (node\node.exe): target machines then need
+# no Node.js installation at all, which is the whole point of a self-contained folder.
+# Fall back to any node found on PATH for machines that already have one. 20261128
+$node = Join-Path $PSScriptRoot 'node\node.exe'
+if (-not (Test-Path -LiteralPath $node)) {
+    $node = (Get-Command node.exe -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+}
 if (-not $node) { $node = (Get-Command node -ErrorAction SilentlyContinue | Select-Object -First 1).Source }
 Log ('node       : ' + $node)
 Log ('agent      : ' + $AgentPath + '  exists=' + (Test-Path -LiteralPath $AgentPath))
 if (-not $node -or -not (Test-Path -LiteralPath $AgentPath)) {
-    Log 'MISSING PREREQUISITE - install Node.js from https://nodejs.org/ and keep the agent next to this script.'
+    Log 'MISSING PREREQUISITE - put node.exe in the node\ subfolder next to this script (self-contained),'
+    Log '                            or install Node.js from https://nodejs.org/ on this PC.'
     Read-Host 'Press Enter to close'
     exit 1
 }
