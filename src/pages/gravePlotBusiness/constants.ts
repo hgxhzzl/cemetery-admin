@@ -50,7 +50,8 @@ export const INITIAL_BUSINESS_DATA = {
   serialNo: '',
   // 安葬者四字段：销售形态随开单同步 buried 表；下葬形态直接读写 buried 表 20260923 修改 20260924 新增逝者关系,
   deceased: '',
-  // 死亡日期（库列 buried.deathDate）：仅销售形态表单录入，非必填、不加星，未选时提交空串由后端归一为 null 20261011 新增,
+  // 死亡日期（库列 buried.deathDate）：销售/下葬形态均录入；销售形态非必填、不加星，
+  // 未选时提交空串由后端归一为 null；下葬形态仍必填 20261011 新增 20261129 销售形态改为非必填,
   deathDate: '',
   burialDate: '',
   deceasedIDCard: '',

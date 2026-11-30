@@ -12,6 +12,10 @@ export interface RoomQueryModel {
   park: string;
   xyNumber: string;
   buyer: string;
+  // 预定信息：预定限期取 room 副本（未预定/已销售时为空），预定人与电话取活动预定记录（销售后记录软删即为空）20261129 新增
+  reservationExpireDate: string | null;
+  liaison: string | null;
+  liaisonPhone: string | null;
   payerPhone: string | null;
   createDate: string | null;
   // 销售金额（sale.realPrice）：活动销售记录的实收金额，未销售墓位为 null 20261011 新增

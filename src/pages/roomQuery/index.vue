@@ -112,6 +112,10 @@
           <template #createDate="{ row }">
             {{ formatDate(row.createDate) }}
           </template>
+          <!-- 预定人信息：预定人姓名+电话拼一列（销售成交后预定记录软删即为空）；预定限期列已按需求移除，不再展示 20261129 新增 20261130 去掉限期 -->
+          <template #reserver="{ row }">
+            {{ formatReserver(row) }}
+          </template>
           <!-- 销售金额：千分位展示，写法同销售查询页 realPrice 插槽（20261011 新增） -->
           <template #realPrice="{ row }">
             {{ formatPrice(row.realPrice) }}
@@ -191,6 +195,13 @@ useTabCacheName('RoomQuery');
 const isDetailShow = ref(false);
 
 // ==================== 列表：筛选与表格 ====================
+// 预定人信息列：预定人电话在前、姓名在后拼一列展示（colKey=reserver 不落库，由活动预定记录两字段拼成），
+// 缺失侧自动省略；销售成交后预定记录软删、限期副本置空，自然为空 20261129 新增 20261130 改为电话+姓名,
+const formatReserver = (row: RoomQueryModel) =>
+  [row.liaisonPhone, row.liaison]
+    .filter((item) => item !== null && item !== undefined && String(item).trim() !== '')
+    .join(' ');
+
 // 列宽调整：每列足够展示完整内容，容器不足时横向滚动而非压缩 20260924 新增
 const COLUMNS: PrimaryTableCol<TableRowData>[] = [
   // TDesign 内置序号列：当前页内从 1 自动递增，固定在左侧便于横向滚动时可见 20260924 新增
@@ -198,6 +209,9 @@ const COLUMNS: PrimaryTableCol<TableRowData>[] = [
   { title: translate('pages.roomQuery.region'), align: 'left', width: 110, colKey: 'region', ellipsis: true },
   { title: translate('pages.roomQuery.park'), align: 'left', width: 200, colKey: 'park', ellipsis: true },
   { title: translate('pages.roomQuery.xyNumber'), width: 130, colKey: 'xyNumber', ellipsis: true },
+  // 预定人信息簇：位于墓位编号之后、销售信息（购墓人等）之前，取墓位活动预定记录的电话+姓名；
+  // 预定限期列已按需求从列表移除 20261129 新增 20261130 只保留预定人并调整为电话在前
+  { title: translate('pages.roomQuery.reserver'), width: 200, colKey: 'reserver', ellipsis: true },
   { title: translate('pages.roomQuery.buyer'), width: 100, colKey: 'buyer', ellipsis: true },
   // 销售金额（sale.realPrice）：跟在购墓人后、销售日期前凑成销售信息簇，右对齐同销售查询页；
   // 未销售墓位无活动销售记录，该列为空 20261011 新增
@@ -321,7 +335,8 @@ const handleExport = async () => {
   }
   exporting.value = true;
   try {
-    // 表头与表格列一致：序号/区域/园区/墓位编号/购墓人/销售金额/销售日期/安葬者/联系人/备注（购墓人电话列已不显示）20260924 修改 20260926 修改 20261003 加备注 20261011 加销售金额
+    // 表头与表格列一致：序号/区域/园区/墓位编号/预定限期/预定人/购墓人/销售金额/销售日期/安葬者/联系人/备注（购墓人电话列已不显示）
+    // 20260924 修改 20260926 修改 20261003 加备注 20261011 加销售金额 20261129 加预定限期与预定人,
     await exportCsv<RoomQueryModel>({
       fileName: '墓位信息查询',
       headers: [
@@ -329,6 +344,7 @@ const handleExport = async () => {
         translate('pages.roomQuery.region'),
         translate('pages.roomQuery.park'),
         translate('pages.roomQuery.xyNumber'),
+        translate('pages.roomQuery.reserver'),
         translate('pages.roomQuery.buyer'),
         translate('pages.roomQuery.realPrice'),
         translate('pages.roomQuery.createDate'),
@@ -343,6 +359,7 @@ const handleExport = async () => {
         row.region,
         row.park,
         row.xyNumber,
+        formatReserver(row),
         row.buyer,
         row.realPrice,
         formatDate(row.createDate ?? undefined),

@@ -1055,6 +1055,16 @@ const prefillSaleSerialNo = async (region: string) => {
   }
 };
 
+// 活动预定判定：预定状态为已预定，且预定限期不早于今天（含当天，按日期比较）；限期缺失视为非活动预定
+// （预定登记已强制填写限期）20261130 新增,
+const isActiveReserveRoom = (row: GravePlotBusinessRoomRow) => {
+  if (row.reserveStatus !== 'statusType.reserveStatusEnum.reserved' || !row.reservationExpireDate) {
+    return false;
+  }
+  const expireDay = dayjs(row.reservationExpireDate);
+  return expireDay.isValid() && !expireDay.isBefore(dayjs(), 'day');
+};
+
 // 进入表单公共流程：重置表单 + 回填墓位信息区 + 按墓位查活动记录回填（无记录则保持新建空表单）20260923 抽取
 const enterBusinessForm = async (row: GravePlotBusinessRoomRow) => {
   resetBusinessForm(row.idRoom);
@@ -1077,6 +1087,12 @@ const enterBusinessForm = async (row: GravePlotBusinessRoomRow) => {
     // 新建销售收款人默认当前登录人姓名（仍可手改）；修改已有销售(idBusiness!==0)保留记录原值不覆盖 20261017 新增
     formBusinessData.value.payee = String(userStore.userName ?? '');
     await prefillSaleSerialNo(String(row.region ?? ''));
+    // 预定转销售：活动预定（已预定且预定限期未过）的墓位，购墓人/购墓人电话默认取活动预定记录的
+    // 联系人/电话（reserve.liaison/liaisonPhone，即卡片预定人），仍可手改；未预定或已过期不预填 20261130 新增,
+    if (isActiveReserveRoom(row)) {
+      formBusinessData.value.payer = String(row.reserver ?? '');
+      formBusinessData.value.payerPhone = String(row.reserverPhone ?? '');
+    }
   }
   controlPageShow('createModify');
 };
@@ -1566,7 +1582,8 @@ const submitCore = async () => {
     if (deceased === undefined || deceased.trim() === '') {
       return MessagePlugin.warning(translate('pages.gravePlotBusiness.deceasedRequiredPlaceholder'));
     }
-    // 下葬形态死亡日期必填（口径同销售形态，新建/修改同此分支），未选提交时提示 20261020 新增
+    // 下葬形态死亡日期必填（新建/修改同此分支），未选提交时提示 20261020 新增，
+    // 销售形态的死亡日期已改为非必填，本校验仅约束下葬形态 20261129 修改
     if (deathDate === undefined || String(deathDate).trim() === '') {
       return MessagePlugin.warning(translate('pages.gravePlotBusiness.deathDateRequiredPlaceholder'));
     }
@@ -1587,7 +1604,8 @@ const submitCore = async () => {
   if (!isReserveMode && !isBuriedMode && !/^\d{11}$/.test(payerPhone.trim())) {
     return MessagePlugin.warning(translate('pages.gravePlotBusiness.buyerPhoneLengthPlaceholder'));
   }
-  // 预定形态：联系人电话必填且为 11 位数字；预定限期必填且不得晚于今天+10 天（口径同原独立预定页）20261023 新增,
+  // 预定形态：联系人电话必填且为 11 位数字；预定限期必填且限定在今天 ~ 今天+10 天（口径同原独立预定页）
+  // 20261023 新增 20261130 补下限,
   if (isReserveMode) {
     if (payerPhone === undefined || payerPhone.trim() === '') {
       return MessagePlugin.warning(translate('pages.gravePlotBusiness.liaisonPhoneRequiredPlaceholder'));
@@ -1598,8 +1616,18 @@ const submitCore = async () => {
     if (reservationExpireDate === undefined || String(reservationExpireDate).trim() === '') {
       return MessagePlugin.warning(translate('pages.gravePlotBusiness.reservationExpireDateRequiredPlaceholder'));
     }
-    if (dayjs(String(reservationExpireDate).trim()).isAfter(dayjs().add(10, 'day'), 'day')) {
-      return MessagePlugin.warning(translate('pages.gravePlotBusiness.reservationExpireDateLimitPlaceholder'));
+    // 预定限期可选范围：今天 ~ 今天+10 天（两侧都含，按日比较），超出任一侧都拒绝并提示实际可填区间
+    // 20261023 新增（仅上限）20261130 补下限,
+    const expireDay = dayjs(String(reservationExpireDate).trim());
+    const today = dayjs();
+    const latestDay = today.add(10, 'day');
+    if (expireDay.isBefore(today, 'day') || expireDay.isAfter(latestDay, 'day')) {
+      return MessagePlugin.warning(
+        t('pages.gravePlotBusiness.reservationExpireDateLimitPlaceholder', {
+          start: today.format('YYYY-MM-DD'),
+          end: latestDay.format('YYYY-MM-DD'),
+        }),
+      );
     }
   }
   // 销售形态额外必填：编号、购墓人身份证号、安葬者（购墓人/购墓人电话已在上方校验），
@@ -1618,10 +1646,7 @@ const submitCore = async () => {
     if (deceased === undefined || deceased.trim() === '') {
       return MessagePlugin.warning(translate('pages.gravePlotBusiness.deceasedRequiredPlaceholder'));
     }
-    // 销售形态死亡日期必填（新建/修改同此分支），未选提交时提示 20261017 新增
-    if (deathDate === undefined || String(deathDate).trim() === '') {
-      return MessagePlugin.warning(translate('pages.gravePlotBusiness.deathDateRequiredPlaceholder'));
-    }
+    // 销售形态死亡日期不再必填（未选提交空串，后端归一为 null）20261017 新增 20261129 改为非必填
   }
 
   const payload: BusinessSubmitData = {

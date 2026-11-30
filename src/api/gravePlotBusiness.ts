@@ -13,9 +13,11 @@ const Api = {
   updateGravePlotBusiness: '/gravePlotBusiness-save/update',
 };
 
-// 墓位业务页墓位行：room 表字段 + 预定人（活动预定记录 liaison 联查，无预定为空）20260923 新增
+// 墓位业务页墓位行：room 表字段 + 预定人姓名/电话（活动预定记录 liaison/liaisonPhone 联查，无预定为空）
+// 电话用于销售新建预填购墓人电话 20260923 新增 20261130 补电话
 export interface GravePlotBusinessRoomRow extends RoomModel {
   reserver: string;
+  reserverPhone: string;
 }
 
 export interface ListGravePlotBusinessRoomResult {

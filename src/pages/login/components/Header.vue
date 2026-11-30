@@ -4,15 +4,11 @@
       <grid-view-icon class="brand__icon" />
       <span class="brand__text">{{ t('pages.login.brandText') }}</span>
     </span>
-    <div class="operations-container">
-      <language-switcher />
-    </div>
   </header>
 </template>
 <script setup lang="ts">
 import { GridViewIcon } from 'tdesign-icons-vue-next';
 
-import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 import { t } from '@/locales';
 </script>
 <style lang="less" scoped>
@@ -39,15 +35,6 @@ import { t } from '@/locales';
       font-size: 16px;
       font-weight: 600;
       color: var(--td-text-color-primary);
-    }
-  }
-
-  .operations-container {
-    display: flex;
-    align-items: center;
-
-    .t-button {
-      margin-left: var(--td-comp-margin-l);
     }
   }
 }

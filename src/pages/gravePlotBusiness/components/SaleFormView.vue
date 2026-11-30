@@ -106,9 +106,10 @@
         />
       </t-form-item>
     </t-col>
-    <!-- 死亡日期（库列 buried.deathDate）：销售形态随开单同步 buried 表，位置在下葬日期左侧、必填加星（口径同安葬者）20261011 新增 20261017 改为必填 -->
+    <!-- 死亡日期（库列 buried.deathDate）：销售形态随开单同步 buried 表，位置在下葬日期左侧，非必填、不加星
+         （未选时提交空串，后端归一为 null）20261011 新增 20261017 改为必填 20261129 销售形态改回非必填 -->
     <t-col :span="6">
-      <t-form-item :required-mark="true" :label="$t('pages.gravePlotBusiness.deathDate')" name="deathDate">
+      <t-form-item :label="$t('pages.gravePlotBusiness.deathDate')" name="deathDate">
         <t-date-picker
           v-model="formBusinessData.deathDate"
           :style="{ width: '312px' }"
