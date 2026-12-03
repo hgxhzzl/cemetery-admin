@@ -116,6 +116,9 @@
           />
         </t-form-item>
       </t-form>
+      <!-- 口令规则固定说明：表单设了 show-error-message=false，校验失败只标红边框，
+           故把与后端 validateSubmittedPassword 同口径的规则写在按钮上方 20261203 新增 -->
+      <div class="password-rule-tip">{{ t('layout.header.newPasswordRuleTip') }}</div>
     </t-dialog>
   </div>
 </template>
@@ -268,9 +271,26 @@ const passwordDialogVisible = ref(false);
 const passwordForm = ref<FormInstanceFunctions>();
 const passwordFormData = ref({ oldPassword: '', newPassword: '', confirmPassword: '' });
 
+// 与后端 public.validateSubmittedPassword 同口径:口令至少 6 位且不得等于登录手机号,
+// 原写法只校验必填,短口令提交后才拿到 axios 的 "Request failed with status code 400" 20261203 修复,
+const PASSWORD_MIN_LENGTH = 6;
+
 const PASSWORD_RULES = computed<Record<string, FormRule[]>>(() => ({
   oldPassword: [{ required: true, message: t('layout.header.oldPasswordRequired'), type: 'error' }],
-  newPassword: [{ required: true, message: t('layout.header.newPasswordRequired'), type: 'error' }],
+  newPassword: [
+    { required: true, message: t('layout.header.newPasswordRequired'), type: 'error' },
+    {
+      validator: (val) => String(val || '').length >= PASSWORD_MIN_LENGTH,
+      message: t('layout.header.newPasswordTooShort'),
+      type: 'error',
+    },
+    {
+      // 登录名就是手机号,新口令与之相同时后端同样会 400,提前到表单拦住
+      validator: (val) => !user.phone || String(val || '') !== String(user.phone),
+      message: t('layout.header.newPasswordSameAsPhone'),
+      type: 'error',
+    },
+  ],
   confirmPassword: [
     { required: true, message: t('layout.header.confirmPasswordRequired'), type: 'error' },
     {
@@ -293,10 +313,17 @@ const resetPasswordForm = () => {
 const submitPassword = async () => {
   const result = await passwordForm.value?.validate();
   if (result !== true) return false;
+  // 目标操作员以登录响应里的 userId(即 operator.idOperator)为准;老版本持久化缓存里没有该字段时
+  // 回落到权限行里的 idOperator,两者都取不到说明会话已不完整,提示重新登录而不是发一个必然 400 的请求 20261203 修复,
+  const idOperator = Number(user.userId) || Number(user.roles?.[0]?.idOperator) || 0;
+  if (!idOperator) {
+    MessagePlugin.error(t('layout.header.reloginRequired'));
+    return false;
+  }
   try {
     // 后端返回 data=1 修改成功，data=0 旧密码错误或用户不存在
     const data = await updatePassword({
-      idOperator: user.userId,
+      idOperator,
       oldPassword: passwordFormData.value.oldPassword,
       newPassword: passwordFormData.value.newPassword,
     });
@@ -314,7 +341,10 @@ const submitPassword = async () => {
     return false;
   } catch (e) {
     logError(e);
-    MessagePlugin.error((e as Error).message);
+    // 后端 400/403 信封是 { error }(统一信封后兼容 { message }),原写法只弹 axios 的
+    // "Request failed with status code 400",看不到“口令不得少于6位”这类具体原因 20261203 修复,
+    const errorBody = (e as { response?: { data?: { message?: string; error?: string } } })?.response?.data;
+    MessagePlugin.error(errorBody?.message || errorBody?.error || (e as Error).message);
     return false;
   }
 };
@@ -499,6 +529,14 @@ const submitPassword = async () => {
 }
 
 // 修改密码弹窗表单：校验错误态弱化为普通样式（无红框），错误提示文字由 show-error-message 关闭 20260917 修改
+// 口令规则说明与输入框说明同口径（正文尺寸 + 占位符色），而不是小号灰字 20261203 调整
+.password-rule-tip {
+  margin-top: var(--td-comp-margin-s);
+  color: var(--td-text-color-placeholder);
+  font-size: var(--td-font-size-body-medium);
+  line-height: var(--td-line-height-body-medium);
+}
+
 .password-form {
   :deep(.t-is-error) {
     border-color: var(--td-component-border);
