@@ -11,6 +11,8 @@ const UNSOLD = 'statusType.saleStatusEnum.unsold';
 const SOLD = 'statusType.saleStatusEnum.sold';
 const RESERVE = 'statusType.saleStatusEnum.reserve';
 const RESERVED = 'statusType.reserveStatusEnum.reserved';
+// 已下葬看下葬状态（下葬事务写入），不看安葬者姓名
+const BURIED = 'statusType.intoStatusEnum.buried';
 
 describe('cardStatus: 销售状态判定', () => {
   it('枚举串精确匹配，空值不误判', () => {
@@ -42,10 +44,18 @@ describe('cardStatus: 卡片状态类名下发', () => {
 
   it('一张卡最多一个态：按 buried > sold、expired > buried 取优先级最高者', () => {
     expect(getCardStatusClass('room', { saleStatus: SOLD })).toBe('room-card--sold');
-    expect(getCardStatusClass('room', { saleStatus: SOLD, deceased: '张三' })).toBe('room-card--buried');
-    expect(getCardStatusClass('room', { saleStatus: SOLD, deceased: '张三', endDate: '2020-01-01' })).toBe(
+    expect(getCardStatusClass('room', { saleStatus: SOLD, intoStatus: BURIED })).toBe('room-card--buried');
+    expect(getCardStatusClass('room', { saleStatus: SOLD, intoStatus: BURIED, endDate: '2020-01-01' })).toBe(
       'room-card--expired',
     );
+  });
+
+  it('已下葬只认 intoStatus：只登记安葬者姓名、未填下葬日期的行不算已下葬', () => {
+    // 行数据含安葬者姓名但不含下葬步骤，走变量传入避开对象字面量的多余属性校验
+    const nameOnlyRow = { saleStatus: SOLD, deceased: '张三' };
+    expect(getCardStatusClass('room', nameOnlyRow)).toBe('room-card--sold');
+    const unfinishedRow = { intoStatus: 'statusType.intoStatusEnum.incomplet', deceased: '张三' };
+    expect(getCardStatusClass('room', unfinishedRow)).toBe('');
   });
 
   it('管理期到期"不含当天"：当天与未来日期都不算 expired', () => {

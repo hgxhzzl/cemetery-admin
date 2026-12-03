@@ -37,6 +37,14 @@
   <t-col :span="6">
     <span>{{ $t('pages.room.intoStatus') }} : {{ t(roomData.intoStatus) }}</span>
   </t-col>
+  <!-- 管理费形态：展示管理费起止日期（room 库列，由后端在下葬/收款事务中维护，仅展示不录入，
+       自原收管理费页 AdminfeeRoomInfoBlock 并入本组件，口径同）20261203 新增 -->
+  <t-col v-if="formMode === 'adminfee'" :span="6">
+    <span>{{ $t('pages.adminfee.startDate') }} : {{ formatDate(roomData.startDate) }}</span>
+  </t-col>
+  <t-col v-if="formMode === 'adminfee'" :span="6">
+    <span>{{ $t('pages.adminfee.endDate') }} : {{ formatDate(roomData.endDate) }}</span>
+  </t-col>
 </template>
 <script lang="ts">
 export default {
@@ -45,6 +53,7 @@ export default {
 </script>
 <script setup lang="ts">
 import { t } from '@/locales';
+import { formatDate } from '@/utils/date';
 import { formatPrice } from '@/utils/format';
 
 import type { BusinessFormMode, INITIAL_ROOM_DATA } from '../constants';

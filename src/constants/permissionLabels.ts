@@ -12,6 +12,7 @@ export const FUNCTION_LABELS: Record<string, string> = {
   remark: '备注',
   business: '墓位业务',
   transferOut: '墓位迁出',
+  // 管理费：权限页行头保持简短命名（旧独立收款页 103108 下线后由墓位业务「管理期」入口承接）20261203 调整
   adminfee: '管理费',
   managementPeriod: '管理期限',
   operator: '操作人员',

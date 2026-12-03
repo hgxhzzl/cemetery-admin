@@ -31,6 +31,9 @@
       "passwordMismatch": "The two passwords do not match",
       "oldPasswordWrong": "The old password is incorrect",
       "changePasswordSuccess": "Password changed successfully",
+      "newPasswordTooShort": "New password must be at least 6 characters",
+      "newPasswordSameAsPhone": "New password cannot be the same as the login phone number",
+      "newPasswordRuleTip": "New password must be at least 6 characters and cannot be the same as the login phone number",
       "reloginRequired": "Password changed, please sign in again with the new password"
     },
     "tagTabs": {
@@ -150,6 +153,8 @@
     "records": " records",
     "row": " row ",
     "number": " No.",
+    "serialRow": " Row ",
+    "serialNumber": " No.",
     "emptyPlot": "Vacant",
     "treeParkPrompt": "Please select a park node from the tree",
     "use": "Use",
@@ -647,6 +652,7 @@
       "buriedTitle": "Grave Plot Burial",
       "contactTitle": "Grave Plot Contact",
       "remarkTitle": "Grave Plot Remark",
+      "adminfeeTitle": "Management Fee Collection",
       "liaison": "Liaison",
       "liaisonPlaceholder": "please enter liaison (required)",
       "liaisonPhone": "Phone",

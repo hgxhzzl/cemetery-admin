@@ -106,7 +106,17 @@
   <!-- 列表底部工具行：与卡片区为同级双根（沿用原各页 list-body / list-toolbar 并列结构，
        父页对二者用同一 v-if 门控，故本组件多根 fragment、由父页在 <room-card-list> 上加 v-if） -->
   <div class="roomcard-list-toolbar">
-    <span>{{ totalText }}</span>
+    <!-- 左侧信息组：记录数 + 可选统计说明（各页经 toolbar-summary 插槽注入，如墓位业务页四态数量）20261203 新增 -->
+    <div class="roomcard-list-toolbar__meta">
+      <!-- 记录数：传 totalCount 时拆成「共 <数字> 条记录」并把数字加粗，样式与统计项（如未销售 18）一致；
+           缺省仍直接展示 totalText，其他页视觉零变化 20261203 新增 -->
+      <span v-if="totalCount === undefined">{{ totalText }}</span>
+      <span v-else class="roomcard-list-toolbar__total">
+        {{ $t('operate.total') }}<strong class="roomcard-list-toolbar__total-value">{{ totalCount }}</strong
+        >{{ $t('operate.records') }}
+      </span>
+      <slot name="toolbar-summary" />
+    </div>
     <!-- 工具行右侧容器：缩放控件由组件统一持有（样式来自 __right/cms-list-toolbar(roomcard)），
          reserve/transferOut 等页仅需经 toolbar-legend 插槽注入颜色图例，不再自带缩放控件 20261020 P2 S1a -->
     <div class="roomcard-list-toolbar__right">
@@ -145,6 +155,9 @@ const props = withDefaults(
     zoom: number;
     // 记录数文案
     totalText: string;
+    // 记录条数：传入时把记录数拆成「共 <数字> 条记录」并将数字加粗（口径与底部统计项一致），
+    // 缺省仍原样展示 totalText 20261203 新增
+    totalCount?: number;
     // 卡片信息行配置（各页字段不同）
     metaFields: RoomCardMetaField[];
     // 状态胶囊取值的字段名列表（收紧为 keyof RoomModel，拼错编译期即报错 20261020 P2 C3；空数组则不渲染状态行）
@@ -179,8 +192,10 @@ const statusKey = (status?: string) => (status ? String(status).split('.').pop()
 
 // 坐标文案改走双语词条（审查修复 20261021 三轮 P2-16）：原写法把“排/号”直写进模板文本节点，
 // 是全仓唯一未走 i18n 的展示文本，英文界面会露出中文；空位卡与正常卡同源用这一句，故抽到一处，
+// 编号改用紧排词条 serialRow/serialNumber：operate.row/number 带前后空格（供删除确认等整句文案使用），
+// 拼出来是“2 排 7 号”，与正常卡显示的库值 xyNumber（如“3排7号”）格式不一致 20261203 修复,
 const formatSerial = (yNum: number | string, xNum: number | string) =>
-  `${yNum}${translate('operate.row')}${xNum}${translate('operate.number')}`;
+  `${yNum}${translate('operate.serialRow')}${xNum}${translate('operate.serialNumber')}`;
 
 // 卡片长文本截断：超过7字截断，口径由 truncateMode 决定（ellipsis=前7字+…；dots=前6字+....），悬停 tooltip 展示完整内容
 const truncateText = (value: string) => {
@@ -245,6 +260,18 @@ defineExpose({
     font-size: 12px;
     line-height: 16px;
   }
+}
+
+// 记录数：拆出数字单独加粗后与各页统计项（如“未销售 18”）同口径——12px 次要色 + 数字主色 600；
+// 仅传 totalCount 的页面启用，其余页仍沿用工具行 14px 文案 20261203 新增
+.roomcard-list-toolbar__total {
+  font-size: 12px;
+  color: var(--td-text-color-secondary);
+}
+
+.roomcard-list-toolbar__total-value {
+  color: var(--td-text-color-primary);
+  font-weight: 600;
 }
 
 // 首行编号可点击进详情：悬停小手 + hover 品牌色提示可点（仅 serialAction 存在时上该类，空位卡无）20261020 P2 S2

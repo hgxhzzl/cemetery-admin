@@ -1,7 +1,8 @@
 import type { InjectionKey, Ref } from 'vue';
 
-// 业务登记表单形态：销售/联系人（业务登记）/预定/下葬/备注 20261020 P2 S2 拆分导出供子视图 props 复用
-export type BusinessFormMode = 'sale' | 'business' | 'reserve' | 'buried' | 'remark';
+// 业务登记表单形态：销售/联系人（业务登记）/预定/下葬/备注/管理费（收管理费入口由卡片“管理期”承接）
+// 20261020 P2 S2 拆分导出供子视图 props 复用 20261203 增补 adminfee
+export type BusinessFormMode = 'sale' | 'business' | 'reserve' | 'buried' | 'remark' | 'adminfee';
 
 export const FIND_DATA = {
   yNum: '',
@@ -31,6 +32,10 @@ export const INITIAL_ROOM_DATA = {
   price: 0,
   specs: '',
   repairStatus: '',
+  // 管理费开始/结束日期：后端在下葬/收款事务中维护，管理费形态只读展示；
+  // 卡片行 /room-list SELECT r.* 已带出，无需二次请求回填 20261203 新增,
+  startDate: '',
+  endDate: '',
 };
 // 墓位业务登记初始数据：代码独立但数据表复用原有表（sale/reserve/graveplotbusiness 按形态选表）20260923 修改
 export const INITIAL_BUSINESS_DATA = {
@@ -81,6 +86,38 @@ export interface ContactsFormData {
 }
 // 联系人表单数据注入键：供 ContactsFormView 子视图经 inject 共享页面 formContactsData（提交/校验/电话过滤仍留页面）20261020 P2 S2 拆分
 export const contactsFormDataKey: InjectionKey<Ref<ContactsFormData>> = Symbol('gravePlotBusinessFormContactsData');
+
+// 管理费收款表单数据（数据表 adminfee，随墓位业务写接口 type=adminfee 读写）
+// 自原独立收管理费页 constants 并入，字段名与库列一致（payePrhone 为建表笔误）20261203 迁入
+export interface AdminfeeFormData {
+  idAdminfee: number;
+  idRoom: number;
+  payer: string;
+  payePrhone: string;
+  payerIDCard: string;
+  payAmount: number;
+  startDate: string;
+  endDate: string;
+  termYears: number;
+  remark: string;
+}
+
+export const INITIAL_ADMINFEE_DATA: AdminfeeFormData = {
+  idAdminfee: 0,
+  idRoom: 0,
+  payer: '',
+  payePrhone: '',
+  payerIDCard: '',
+  payAmount: 0,
+  startDate: '',
+  endDate: '',
+  termYears: 0,
+  remark: '',
+};
+
+// 管理费表单数据注入键：供 AdminfeeFormView 子视图经 inject 共享页面 formAdminfeeData
+// （校验/提交/票据/联系人选择仍留页面逻辑）20261203 迁入
+export const adminfeeFormDataKey: InjectionKey<Ref<AdminfeeFormData>> = Symbol('gravePlotBusinessFormAdminfeeData');
 
 // 墓位备注表单数据：单字段备注（room.remark），供拆出的备注子视图共享 20261020 P2 S2 拆分
 export interface RemarkFormData {

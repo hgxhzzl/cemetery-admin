@@ -63,6 +63,11 @@
   }
 }
 
+// 底部记录数右侧的四态数量统计（未销售/已销售/已下葬/管理到期）：12px 次要色，数量用主色加粗；
+// 统计在工具栏左侧（紧贴“共 N 条记录”），颜色图例仍在右侧，两者不重复；
+// 样式已抽入公共库 mixin，与墓位设置页共用 20261203 新增 20261203 抽取,
+.cms-toolbar-status-summary(gravePlotBusiness);
+
 .gravePlotBusiness-page-content {
   .cms-page-content();
 }
@@ -118,6 +123,16 @@
   }
 
   :deep(.contacts-inline-input .t-input) {
+    width: 100% !important;
+  }
+
+  // 管理费形态付款人输入框（右侧带“选择”按钮）：定宽 255px，与下葬形态联系人输入框同宽；
+  // TDesign 的 class 透传到外层 t-input__wrap 而非 .t-input 根元素，需 wrap + 内部 .t-input 双层覆盖（自原收管理费页迁入）20261203 新增
+  :deep(.payer-inline-input.t-input__wrap) {
+    width: 255px !important;
+  }
+
+  :deep(.payer-inline-input .t-input) {
     width: 100% !important;
   }
 
@@ -224,6 +239,19 @@
     }
 
     :deep(.buried-col-op) {
+      border-left: none;
+    }
+  }
+
+  // 管理费收款记录列表：结束日期列与操作列之间不画竖线（同下葬/联系人记录列表做法）。
+  // 该线同样由结束日期格右边框（公共 mixin）+ 操作格左边框（TDesign bordered 逐格 border-left）两处叠成，
+  // 两处都需去掉；按列 className/thClassName 定位，其余列间竖线保留 20261203 新增
+  &--adminfee {
+    :deep(.adminfee-col-enddate) {
+      border-right: none;
+    }
+
+    :deep(.adminfee-col-op) {
       border-left: none;
     }
   }

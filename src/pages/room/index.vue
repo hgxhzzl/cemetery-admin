@@ -108,6 +108,7 @@
             :rows="roomCardRows"
             :zoom="roomZoom"
             :total-text="listTotalText"
+            :total-count="visibleRoomList.length"
             :meta-fields="cardMetaFields"
             :actions="cardActions"
             :card-class="cardStatusClass"
@@ -116,6 +117,28 @@
             @action="onCardAction"
             @scroll="roomCardScrollTop = $event"
           >
+            <!-- 工具行左侧（记录数右侧）：四态数量统计，口径与墓位业务页一致（四项按各自事实独立计数），
+                 颜色图例仍走 toolbar-legend 20261203 新增 -->
+            <template #toolbar-summary>
+              <div class="room-list-toolbar__summary">
+                <span class="room-summary-item">
+                  {{ $t('statusType.saleStatusEnum.unsold') }}
+                  <strong class="room-summary-item__value">{{ roomStatusSummary.unsold }}</strong>
+                </span>
+                <span class="room-summary-item">
+                  {{ $t('statusType.saleStatusEnum.sold') }}
+                  <strong class="room-summary-item__value">{{ roomStatusSummary.sold }}</strong>
+                </span>
+                <span class="room-summary-item">
+                  {{ $t('statusType.intoStatusEnum.buried') }}
+                  <strong class="room-summary-item__value">{{ roomStatusSummary.buried }}</strong>
+                </span>
+                <span class="room-summary-item">
+                  {{ $t('pages.gravePlotBusiness.legendExpired') }}
+                  <strong class="room-summary-item__value">{{ roomStatusSummary.expired }}</strong>
+                </span>
+              </div>
+            </template>
             <!-- 工具行右侧：仅需注入外框颜色图例（未销售橙/已预定黄/已销售绿/已下葬蓝/管理到期浅红，同墓位业务页）；
                  放大/缩小卡片控件已交 RoomCardList 组件统一持有 20261020 P2 S1b -->
             <template #toolbar-legend>
@@ -399,6 +422,7 @@ import {
   delayControlPageShow,
   hasFunctionPower,
   useCardGrid,
+  useCardStatusSummary,
   useParkRoomFilter,
   useRoomDetail,
   useSubmitGuard,
@@ -528,6 +552,10 @@ const {
 const roomCardRows = computed(() =>
   formfindData.value.sortOrder === 'asc' ? rawRoomCardRows.value : rawRoomCardRows.value.slice().reverse(),
 );
+
+// 底部记录数右侧的四态数量统计（未销售/已销售/已下葬/管理到期）：数据源与记录数同源（已过滤迁出），
+// 口径与墓位业务页完全一致（四项按各自事实独立计数，不套用卡片着色的互斥优先级）20261203 新增,
+const roomStatusSummary = useCardStatusSummary(visibleRoomList);
 
 // 卡片区已迁入通用 RoomCardList，滚动容器在子组件内部，经组件 expose 的 restoreScroll 恢复（tab 往返保持滚动行）20261020 P2 S1b
 const roomRoomCardRef = ref<{ restoreScroll: (top: number) => void } | null>(null);
@@ -932,6 +960,10 @@ const submitCore = async () => {
   }
   // 表单已无修复状态,剔除空值避免新建/修改时覆写库中 repairStatus 20260902 新增,
   delete jsonbody.repairStatus;
+  // serialNoKey/coordKey 是库端 VIRTUAL 生成列(编号/坐标唯一约束载体),列表接口整行回传后
+  // 直接落 SET 会被 MySQL 以 3105 拒绝,提交前剔除(服务端语句构造器同样剔除) 20261203 新增,
+  delete jsonbody.serialNoKey;
+  delete jsonbody.coordKey;
 
   if (formData.value.idRoom === 0) {
     // 新建范围内存在已迁出的墓位记录时弹确认提示：该位置可重新登记新墓位，原迁出记录保留 20260921 新增
@@ -961,8 +993,14 @@ const submitCore = async () => {
     await doSubmitCreate(jsonbody);
   } else {
     try {
-      await updateRoom(jsonbody);
-      MessagePlugin.success(translate('operate.modifySuccessPrompt'));
+      const result = await updateRoom(jsonbody);
+      // 多条修改=范围内已有墓位更新+缺失坐标补建(20261203):后端回放 updated/created,
+      // 有补建时说明实际改了旧墓位几个、新建了几个，避免“范围内新增了墓位”被一句“修改成功”盖住
+      if (result && result.created > 0) {
+        MessagePlugin.success(`已修改 ${result.updated} 个墓位，新建 ${result.created} 个墓位`);
+      } else {
+        MessagePlugin.success(translate('operate.modifySuccessPrompt'));
+      }
       getRoomData();
       ClickCreateClose();
     } catch (e) {

@@ -27,6 +27,13 @@
     color: var(--td-text-color-secondary);
     font-size: var(--td-font-size-body-medium);
 
+    // 工具行左侧信息组：记录数 + 可选统计说明（经 toolbar-summary 插槽注入），间隙 16px 20261203 新增,
+    &__meta {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--td-comp-margin-l);
+    }
+
     // 工具行右侧容器：颜色图例（可选，经插槽注入）与缩放控件并排，间隙 32px；
     // 由 RoomCardList 组件统一持有（各页不再各自复制 __right/zoom 样式）20261020 P2 S1a
     &__right {
@@ -50,6 +57,27 @@
       &:hover {
         color: var(--td-brand-color);
       }
+    }
+  }
+}
+
+// 底部工具行左侧的“状态数量统计”（墓位业务/墓位设置页的四态数量）：12px 次要色、
+// 数量主色 600，与 RoomCardList 的记录数（__total）同口径；各项间距 20px 20261203 新增
+.cms-toolbar-status-summary(@prefix) {
+  .@{prefix}-list-toolbar__summary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--td-comp-margin-xl);
+  }
+
+  .@{prefix}-summary-item {
+    font-size: 12px;
+    color: var(--td-text-color-secondary);
+
+    &__value {
+      margin-left: 4px;
+      color: var(--td-text-color-primary);
+      font-weight: 600;
     }
   }
 }
@@ -176,7 +204,12 @@
 .cms-card-empty-plain(@prefix) {
   .@{prefix}-card--empty {
     justify-content: flex-start;
-    color: var(--td-text-color-placeholder);
+
+    // 占位色只作用到“空位”文案：原写法把 color 设在卡级，空位卡编号会跟着继承成占位灰、
+    // 字重也与正常卡编号(主色 14px/600)不一致；编号样式统一交给 cms-card-basic 的 __serial 20261203 修复,
+    .@{prefix}-card__empty-text {
+      color: var(--td-text-color-placeholder);
+    }
 
     .@{prefix}-card__body {
       flex: 1;

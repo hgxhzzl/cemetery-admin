@@ -109,6 +109,7 @@
             :rows="businessCardRows"
             :zoom="businessZoom"
             :total-text="listTotalText"
+            :total-count="visibleBusinessRoomList.length"
             :meta-fields="cardMetaFields"
             :card-class="cardStatusClass"
             serial-action="detail"
@@ -118,6 +119,27 @@
             @action="onCardAction"
             @scroll="businessCardScrollTop = $event"
           >
+            <!-- 工具行左侧（记录数右侧）：四态数量统计，颜色图例仍走 toolbar-legend 20261203 新增 -->
+            <template #toolbar-summary>
+              <div class="gravePlotBusiness-list-toolbar__summary">
+                <span class="gravePlotBusiness-summary-item">
+                  {{ $t('statusType.saleStatusEnum.unsold') }}
+                  <strong class="gravePlotBusiness-summary-item__value">{{ businessStatusSummary.unsold }}</strong>
+                </span>
+                <span class="gravePlotBusiness-summary-item">
+                  {{ $t('statusType.saleStatusEnum.sold') }}
+                  <strong class="gravePlotBusiness-summary-item__value">{{ businessStatusSummary.sold }}</strong>
+                </span>
+                <span class="gravePlotBusiness-summary-item">
+                  {{ $t('statusType.intoStatusEnum.buried') }}
+                  <strong class="gravePlotBusiness-summary-item__value">{{ businessStatusSummary.buried }}</strong>
+                </span>
+                <span class="gravePlotBusiness-summary-item">
+                  {{ $t('pages.gravePlotBusiness.legendExpired') }}
+                  <strong class="gravePlotBusiness-summary-item__value">{{ businessStatusSummary.expired }}</strong>
+                </span>
+              </div>
+            </template>
             <!-- 工具行右侧：仅注入外框颜色图例（未销售橙/已预定黄/已销售绿/已下葬蓝/管理到期浅红）；
                  放大/缩小卡片控件已交 RoomCardList 组件统一持有 20261020 P2 S2 -->
             <template #toolbar-legend>
@@ -206,6 +228,51 @@
                    纯展示，列经 props 传入 formRoomData/formMode；本组件根为 t-col 片段直挂父页 t-row.info-block.des，
                    文字颜色仍由全局裸类 .des span 命中（不随迁移丢失），各列 formMode 显隐口径与原内联完全一致 -->
               <room-info-block :room-data="formRoomData" :form-mode="formMode" />
+              <!-- 管理费形态（墓位管理期，数据表 adminfee）：列表视图展示该墓位全部收款记录（表头“新增”入口，行内修改/删除），
+                   新增/修改视图不展示列表；交互与联系人记录列表同口径，写操作走本页接口 type=adminfee 20261203 新增 -->
+              <t-col v-if="formMode === 'adminfee' && adminfeeEditMode === 'list'" :span="12">
+                <t-table
+                  class="buried-record-table buried-record-table--adminfee"
+                  :data="adminfeeRecords"
+                  :columns="adminfeeColumns"
+                  row-key="idAdminfee"
+                  :bordered="true"
+                  size="small"
+                  :max-height="240"
+                >
+                  <!-- 起止日期库中为 datetime，统一格式化为 yyyy-mm-dd 20261203 新增 -->
+                  <template #startDate="{ row }">
+                    {{ formatDate(row.startDate) }}
+                  </template>
+                  <template #endDate="{ row }">
+                    {{ formatDate(row.endDate) }}
+                  </template>
+                  <!-- 操作列：修改回填表单、删除二次确认后软删该条收款记录并重排剩余管理期 20261203 新增 -->
+                  <template #op="{ row }">
+                    <div class="record-op-links">
+                      <t-link
+                        v-if="canGrave('adminfee', 'modify')"
+                        theme="primary"
+                        @click="onModifyAdminfeeRecord(row)"
+                      >
+                        {{ $t('operate.modify') }}
+                      </t-link>
+                      <t-link v-if="canGrave('adminfee', 'delete')" theme="danger" @click="onDeleteAdminfeeRecord(row)">
+                        {{ $t('operate.delete') }}
+                      </t-link>
+                    </div>
+                  </template>
+                </t-table>
+              </t-col>
+              <!-- 管理费新增/修改字段已拆至子组件 AdminfeeFormView（自原收管理费页迁入）：
+                   字段列经 inject 共享本页 formAdminfeeData，付款人「选择」与电话数字过滤经事件回本页，
+                   提交/校验/票据仍读本页同一份数据 20261203 迁入 -->
+              <adminfee-form-view
+                v-if="formMode === 'adminfee' && adminfeeEditMode !== 'list'"
+                :term-years-options="termYearsOptions"
+                @open-contacts="handleOpenAdminfeeContactsSelect"
+                @paye-prone-change="onPayePrhoneChange"
+              />
               <!-- 下葬形态：列表视图展示记录列表（含表头“新增”）；新增/修改视图不展示列表 20260924 修改 -->
               <t-col v-if="formMode === 'buried' && buriedEditMode === 'list'" :span="12">
                 <t-form-item name="idBuried">
@@ -249,10 +316,15 @@
               <!-- 收款人与编号字段（销售形态业务登记）已拆至子组件 SaleFormView（20261020 P2 S2 巨石拆分第三批）：
                    字段列经 inject 共享本页 formBusinessData（provide/inject），提交/校验/票据仍读本页同一份数据；
                    formMode/options 经 props 传入，实收金额失焦千分位、购墓人电话数字过滤经事件回本页
-                   changeNumberFocus / onPayerPhoneChange；预定/下葬/联系人/备注形态不展示这些业务字段，条件口径与原内联完全一致 -->
+                   changeNumberFocus / onPayerPhoneChange；预定/下葬/联系人/备注/管理费形态不展示这些业务字段，
+                   条件口径与原内联一致（管理费形态漏排除会多出一整块编号/金额/付款人输入框）20261203 修正 -->
               <sale-form-view
                 v-if="
-                  formMode !== 'reserve' && formMode !== 'buried' && formMode !== 'business' && formMode !== 'remark'
+                  formMode !== 'reserve' &&
+                  formMode !== 'buried' &&
+                  formMode !== 'business' &&
+                  formMode !== 'remark' &&
+                  formMode !== 'adminfee'
                 "
                 :form-mode="formMode"
                 :options="deceasedRelationOptions"
@@ -332,7 +404,8 @@
             !saleCreateReadOnly &&
             !reserveCreateReadOnly &&
             (formMode !== 'buried' || buriedEditMode !== 'list') &&
-            (formMode !== 'business' || contactsEditMode !== 'list')
+            (formMode !== 'business' || contactsEditMode !== 'list') &&
+            (formMode !== 'adminfee' || adminfeeEditMode !== 'list')
           "
           class="form-submit-container"
         >
@@ -348,18 +421,19 @@
                 "
                 theme="primary"
                 class="form-submit-confirm"
-                :disabled="businessSubmitted || submitting || !canSubmitCurrentForm"
+                :disabled="businessSubmitted || feeSubmitted || submitting || !canSubmitCurrentForm"
                 @click="ClickSubmit()"
               >
                 {{ $t('operate.confirm') }}
               </t-button>
 
               <!-- 取消按钮：下葬形态重置表单保持当前墓位（安葬证设置视图除外，由安葬证打印A替代）；
-                   联系人新增/修改视图退出并回列表视图 20260923 修改 20260924 修改 20260928 修改 -->
+                   联系人/管理费新增或修改视图退出并回列表视图 20260923 修改 20260924 修改 20260928 修改 20261203 扩展管理费 -->
               <t-button
                 v-if="
                   (formMode === 'buried' && buriedEditMode !== 'certificate') ||
-                  (formMode === 'business' && contactsEditMode !== 'list')
+                  (formMode === 'business' && contactsEditMode !== 'list') ||
+                  (formMode === 'adminfee' && adminfeeEditMode !== 'list')
                 "
                 class="form-submit-cancel"
                 theme="default"
@@ -369,21 +443,33 @@
               </t-button>
 
               <!-- 打印票据按钮：修改模式进入即显示（表单已回填可打印当前单据），新建提交成功后显示；
-                   预定/下葬/联系人形态无票据（同墓位预定/下葬页；联系人页无业务单据）；
-                   打印为只读操作：t-button 同样会注入 t-form 的 formDisabled 被 :disabled 一并禁用，
-                   显式 :disabled=false 使组件级 disabled 优先于表单级，表单因无 create/modify 权限只读时仍可打印 20260923 修改 20260924 修改 20260924 修复 20261023 调整 -->
+                   预定/下葬/联系人/管理费形态无本按钮（管理费走下方专用打印，取收款表单与收款记录审计字段）；
+                   打印为只读操作：显式 :disabled=false 使组件级 disabled 优先于表单级 20260923 修改 20260924 修改 20261023 调整 20261203 排除管理费 -->
               <t-button
                 v-if="
                   formMode !== 'reserve' &&
                   formMode !== 'buried' &&
                   formMode !== 'business' &&
                   formMode !== 'remark' &&
+                  formMode !== 'adminfee' &&
                   (businessSubmitted || formBusinessData.idBusiness !== 0)
                 "
                 class="form-submit-cancel"
                 theme="default"
                 :disabled="false"
                 @click="printReceipt()"
+              >
+                {{ $t('operate.printReceipt') }}
+              </t-button>
+
+              <!-- 管理费票据打印：修改模式进入即显示（表单已回填可打印当前单据），新增提交成功后显示；
+                   票据取收款表单付款人/金额/起止日期与记录审计字段（收款人=操作人、编号前缀=创建日期）20261203 新增 -->
+              <t-button
+                v-if="formMode === 'adminfee' && (feeSubmitted || formAdminfeeData.idAdminfee !== 0)"
+                class="form-submit-cancel"
+                theme="default"
+                :disabled="false"
+                @click="printAdminfeeReceipt()"
               >
                 {{ $t('operate.printReceipt') }}
               </t-button>
@@ -448,6 +534,17 @@
       @back="handleCloseContactsSelect"
     />
     <!-- 联系人选择页结束 20260923 新增 -->
+    <!-- 付款人联系人选择页（管理费形态付款人“选择”按钮进入）：复用同一联系人选择视图，选中后回填付款人三字段并返回收款表单 20261203 新增 -->
+    <contacts-select-view
+      v-if="isAdminfeeContactsSelectShow"
+      :room="formRoomData"
+      :records="contactsRecords"
+      :columns="contactsColumns"
+      :form-data="formAdminfeeData"
+      @select="onSelectAdminfeeContact"
+      @back="handleCloseAdminfeeContactsSelect"
+    />
+    <!-- 付款人联系人选择页结束 20261203 新增 -->
     <!-- 删除下葬记录二次确认弹窗（同下葬页，代码独立）20260923 新增 -->
     <t-dialog
       v-model:visible="confirmVisible"
@@ -503,6 +600,8 @@ import {
   insertGravePlotBusiness,
   updateGravePlotBusiness,
 } from '@/api/gravePlotBusiness';
+// 管理费收款记录模型：记录列表与修改回填共用 20261203 迁入
+import type { AdminfeeModel } from '@/api/model/adminfeeModel';
 import type { RoomModel } from '@/api/model/roomModel';
 import { getReceiptConfigForPrint } from '@/api/receiptConfig';
 import { getTagList } from '@/api/taginfo';
@@ -514,6 +613,7 @@ import { BUSINESS_BASIC_FORM_LABEL_WIDTH } from '@/constants';
 import {
   hasFunctionPower,
   useCardGrid,
+  useCardStatusSummary,
   usePageSwitch,
   useParkRoomFilter,
   useRoomDetail,
@@ -536,6 +636,8 @@ import { buildReceiptHtml, numToChinese } from '@/utils/receipt';
 
 // 卡片列表区（卡片区 + 底部工具行）并入通用 RoomCardList（组件位于 @/components/room-card-list），
 // 本页仅给信息行/状态外框/编号与标题点击配置，交互经 @action 回本页 onCardAction 分发 20261020 P2 S2 并入
+// 管理费形态新增/修改字段列拆为页内子组件（自原收管理费页迁入），纯展示：数据经 provide/inject 共享本页 formAdminfeeData 20261203 迁入
+import AdminfeeFormView from './components/AdminfeeFormView.vue';
 // 下葬形态新增/修改字段列拆为页内子组件，纯展示：数据经 provide/inject 共享本页 formBusinessData，逝者关系参考经 prop、选择联系人经事件回本页 20261020 P2 S2 拆分
 import BuriedFormView from './components/BuriedFormView.vue';
 // 安葬证设置视图字段列（burial_cert）拆为页内子组件，纯展示：数据经 provide/inject 共享本页 formCertData，提交/返回仍留本页 20261020 P2 S2 拆分
@@ -552,7 +654,10 @@ import ReserveFormView from './components/ReserveFormView.vue';
 import RoomInfoBlock from './components/RoomInfoBlock.vue';
 // 销售形态业务登记字段列拆为页内子组件，纯展示：数据经 provide/inject 共享本页 formBusinessData，formMode/options 经 prop、金额失焦与电话过滤经事件回本页 20261020 P2 S2 拆分
 import SaleFormView from './components/SaleFormView.vue';
+// 业务形态类型（表单行 gutter 窄形态名单用）20261203 新增
+import type { BusinessFormMode } from './constants';
 import {
+  adminfeeFormDataKey,
   businessFormDataKey,
   contactsFormDataKey,
   FIND_DATA,
@@ -561,6 +666,9 @@ import {
   INITIAL_ROOM_DATA,
   remarkFormDataKey,
 } from './constants';
+// 管理费形态（adminfee）表单数据与三视图切换/列表拉取/回填/提交校验保存/票据打印逻辑拆至页面局部模块（自原收管理费页迁入）20261203 新增
+import type { AdminfeeEditMode } from './useAdminfeeForm';
+import { useAdminfeeForm } from './useAdminfeeForm';
 // 下葬形态（buried）记录列表与三视图导航逻辑拆至页面局部模块，字段编辑/提交仍留本页共享逻辑 20261022 巨石拆分
 import { useBuriedForm } from './useBuriedForm';
 // 安葬证设置（burial_cert）表单数据与进入/刷新/保存逻辑拆至页面局部模块，模板与表单容器仍在本页 20261019 拆分
@@ -603,11 +711,15 @@ const isListShow = ref(false);
 const isDetailShow = ref(false);
 const isCreateShow = ref(false);
 const isContactsSelectShow = ref(false);
+// 付款人联系人选择页（管理费形态）：与下葬形态联系人选择页为同一视图，但回填目标不同（付款人三字段），
+// 故用独立视图 key 互斥切换，避免与下葬形态的口径混用 20261203 新增
+const isAdminfeeContactsSelectShow = ref(false);
 const { controlPageShow, scheduleControlPageShow } = usePageSwitch({
   list: isListShow,
   detail: isDetailShow,
   createModify: isCreateShow,
   contactsSelect: isContactsSelectShow,
+  adminfeeContactsSelect: isAdminfeeContactsSelectShow,
 });
 
 // ==================== 列表：状态与筛选下拉数据 ====================
@@ -656,6 +768,11 @@ const {
 const businessCardRows = computed(() =>
   formfindData.value.sortOrder === 'asc' ? rawBusinessCardRows.value : rawBusinessCardRows.value.slice().reverse(),
 );
+
+// 底部记录数右侧的四态数量统计（未销售/已销售/已下葬/管理到期）：数据源与记录数同源（已过滤迁出），
+// 判定口径（四项按各自事实独立计数、不套用着色优先级）统一在 useCardStatusSummary 内维护，
+// 与墓位设置页共用同一份 20261203 抽取,
+const businessStatusSummary = useCardStatusSummary(visibleBusinessRoomList);
 
 // 卡片区已并入通用 RoomCardList，滚动容器在子组件内部，经组件 expose 的 restoreScroll 恢复（tab 往返保持滚动行）20261020 P2 S2
 const businessRoomCardRef = ref<{ restoreScroll: (top: number) => void } | null>(null);
@@ -742,14 +859,13 @@ const resetBusinessForm = (idRoom = 0) => {
 };
 
 // 表单模式：预定人按钮进入预定形态，购墓人按钮进入销售形态，下葬者按钮进入下葬形态，
-// 联系人按钮进入业务登记形态，备注按钮进入墓位备注形态 20260923 修改 20261002 修改
-const formMode = ref<'sale' | 'business' | 'reserve' | 'buried' | 'remark'>('business');
+// 联系人按钮进入业务登记形态，备注按钮进入墓位备注形态，管理期标题进入管理费形态 20260923 修改 20261002 修改 20261203 增补
+const formMode = ref<'sale' | 'business' | 'reserve' | 'buried' | 'remark' | 'adminfee'>('business');
 
-// 表单行 gutter：下葬/联系人/备注形态水平收窄至 32，半列宽恰为 322px，
-// 右列输入框右缘与容器右界（返回按钮）对齐（同下葬修改页）；其他形态保持 62 20261002 新增
-const formRowGutter = computed(() =>
-  formMode.value === 'buried' || formMode.value === 'business' || formMode.value === 'remark' ? [32, 5] : [62, 5],
-);
+// 表单行 gutter：下葬/联系人/备注/管理费形态水平收窄至 32，半列宽恰为 322px，
+// 右列输入框右缘与容器右界（返回按钮）对齐（同下葬修改页）；其他形态保持 62 20261002 新增 20261203 扩展管理费
+const NARROW_GUTTER_MODES: BusinessFormMode[] = ['buried', 'business', 'remark', 'adminfee'];
+const formRowGutter = computed(() => (NARROW_GUTTER_MODES.includes(formMode.value) ? [32, 5] : [62, 5]));
 
 // 返回按钮右缘对齐右列输入框右缘（口径同墓位预定页 20261011）：字段行左右各外扩 gutter/2，
 // 故右列输入框右缘 = 内容宽一半 + gutter/2 + 322（cms-form-inputs-fixed 定宽），
@@ -864,8 +980,88 @@ const contactsBusinessColumns: PrimaryTableCol[] = [
   },
 ];
 
+// ==================== 管理费形态（墓位管理期，数据表 adminfee）：记录列表与三视图（同联系人交互）20261203 迁入 ====================
+// 管理费形态三视图：list=列表视图（墓位信息+收款记录列表）、add=新增收款（空表单）、
+// modify=修改收款（数据带入）；点表头“新增”/行内“修改”进入，提交/取消/返回回列表视图
+const adminfeeEditMode = ref<AdminfeeEditMode>('list');
+// 收款保存/删除成功后按刷新后的卡片行回填本页管理期起止日期：后端在事务内按费用链重排并把链尾回写 room.startDate/endDate，
+// getRoomData 刷新后的卡片行即最新值；不回填会让同一形态内的下一次“新增”仍以进入时的旧到期日作为起始日，
+// 预览与库值不一致（后端仍会重排纠正，但展示错误）20261203 补充
+const syncFormRoomPeriod = () => {
+  const latest = searchRoomList.value.find((item) => item.idRoom === formRoomData.value.idRoom);
+  if (!latest) {
+    return;
+  }
+  formRoomData.value.startDate = latest.startDate ?? '';
+  formRoomData.value.endDate = latest.endDate ?? '';
+};
+// 收款表单数据与三视图切换/列表拉取/回填/提交校验保存/票据打印逻辑拆至页面局部模块 useAdminfeeForm（自原收管理费页迁入），本页仅保留模板绑定
+// adminfeeRecords（收款记录列表）与 termYearsOptions（缴费年限候选）随逻辑一并由该模块持有并返回
+const {
+  formAdminfeeData,
+  adminfeeRecords,
+  feeSubmitted,
+  termYearsOptions,
+  resetAdminfeeForm,
+  loadAdminfeeRecords,
+  handleClickAdminfeeAdd,
+  onModifyAdminfeeRecord,
+  onCancelAdminfee,
+  onPayePrhoneChange,
+  saveAdminfee,
+  removeAdminfeeRecord,
+  printAdminfeeReceipt,
+} = useAdminfeeForm({ formRoomData, adminfeeEditMode, getRoomData, syncRoomPeriod: syncFormRoomPeriod });
+// 将收款表单数据 Ref 提供给拆出的 AdminfeeFormView 子组件（inject 共享，子组件按字段 v-model 编辑即写回同一对象，提交/校验读同一份）
+provide(adminfeeFormDataKey, formAdminfeeData);
+// 收款记录列表列：付款人/金额/缴费年限/起止日期 + 操作列（表头“新增”入口，行内修改/删除，同联系人记录列表交互）；
+// 备注列已去掉，字段仍保留在收款表单中；缴费年限列前移到收款金额之后 20261203 调整
+const adminfeeColumns: PrimaryTableCol[] = [
+  { title: translate('pages.adminfee.payer'), colKey: 'payer', ellipsis: true },
+  { title: translate('pages.adminfee.payAmount'), colKey: 'payAmount', width: 100 },
+  { title: translate('pages.adminfee.termYears'), colKey: 'termYears', width: 90 },
+  { title: translate('pages.adminfee.startDate'), colKey: 'startDate', width: 120 },
+  // 结束日期列加 className/thClassName：供页面 less 去掉本列右边框（与操作列之间不画竖线）20261203 新增
+  {
+    title: translate('pages.adminfee.endDate'),
+    colKey: 'endDate',
+    width: 120,
+    className: 'adminfee-col-enddate',
+    thClassName: 'adminfee-col-enddate',
+  },
+  {
+    colKey: 'op',
+    width: 110,
+    align: 'center',
+    // 操作列加 className/thClassName：供页面 less 去掉本列左边框（TDesign bordered 逐格 border-left 会在此画线）20261203 新增
+    className: 'adminfee-col-op',
+    thClassName: 'adminfee-col-op',
+    // 操作列表头“新增”链接按 adminfee create 权隐藏；无新增权时不渲染占位
+    title: (h) =>
+      canGrave('adminfee', 'create')
+        ? h(Link, { theme: 'primary', onClick: handleClickAdminfeeAdd }, () => translate('operate.add'))
+        : '',
+  },
+];
+
+// 点击卡片管理期标题：进入管理费形态列表视图（墓位信息取自卡片行全量字段，免二次请求），
+// 并拉取该墓位全部收款记录；未下葬的墓位入口已在卡片层置灰（无收款锚点）20261203 迁入
+const handleClickAdminfee = async (row: GravePlotBusinessRoomRow) => {
+  formMode.value = 'adminfee';
+  adminfeeEditMode.value = 'list';
+  adminfeeRecords.value = [];
+  resetAdminfeeForm(row.idRoom);
+  formRoomData.value = {
+    ...row,
+    xNum: String(row.xNum ?? ''),
+    yNum: String(row.yNum ?? ''),
+  };
+  controlPageShow('createModify');
+  await loadAdminfeeRecords(row.idRoom);
+};
+
 // 表单标题随模式切换：预定/销售/下葬形态新建与修改统一固定标题（“墓位预定”/“墓位销售”/“墓位下葬”，同既有页面）；
-// 联系人（业务登记）形态统一固定标题“墓位联系人”；墓位备注形态固定标题“墓位备注” 20260923 修改 20260924 修改 20261002 修改
+// 联系人（业务登记）形态统一固定标题“墓位联系人”；墓位备注形态固定标题“墓位备注”；管理费形态固定标题“管理费收款” 20260923 修改 20260924 修改 20261002 修改 20261203 增补
 const formTitle = computed(() => {
   if (formMode.value === 'reserve') {
     return translate('pages.gravePlotBusiness.reserveTitle');
@@ -883,6 +1079,10 @@ const formTitle = computed(() => {
   // 墓位备注（修改）页：同墓位联系人页交互，单字段编辑 20261002 新增
   if (formMode.value === 'remark') {
     return translate('pages.gravePlotBusiness.remarkTitle');
+  }
+  // 管理费（墓位管理期）页：同墓位联系人页交互，收款记录列表 + 新增/修改表单 20261203 新增
+  if (formMode.value === 'adminfee') {
+    return translate('pages.gravePlotBusiness.adminfeeTitle');
   }
   return translate('pages.gravePlotBusiness.contactTitle');
 });
@@ -959,9 +1159,12 @@ const handleClickRemark = (row: GravePlotBusinessRoomRow) => {
   controlPageShow('createModify');
 };
 
+// 下葬状态：未下葬（管理费收款锚定首次下葬，未下葬墓位的管理期入口置灰不可点）20261203 新增
+const INTO_INCOMPLET = 'statusType.intoStatusEnum.incomplet';
+
 // ==================== 卡片列表（RoomCardList 子组件）差异配置 ====================
 // S2 并入通用 RoomCardList：本页信息行标题中购墓人/下葬者/联系人/备注为可点击链接（labelAction），
-// 上抛 action 回本页 onCardAction 分发到既有 handleClickXxx（处理逻辑一字未改）；预定期/管理期为普通标题；
+// 上抛 action 回本页 onCardAction 分发到既有 handleClickXxx（处理逻辑一字未改）；预定期/管理期为可点击入口；
 // 下葬者/联系人标题在未销售时置灰不可点（labelDisabled 同原 BusinessCardList 门控）20261020 P2 S2
 const cardMetaFields: RoomCardMetaField[] = [
   {
@@ -998,7 +1201,16 @@ const cardMetaFields: RoomCardMetaField[] = [
     // 进入后的新建/修改/删除再按 reserve.create/modify/delete 做只读与按钮显隐，越权写由后端 403 保定 20261023 调整,
     labelDisabled: (row: RoomModel) => isSold(row.saleStatus),
   },
-  { labelKey: 'pages.adminfee.period', field: 'endDate', format: 'date' },
+  // 管理期：点击进入管理费形态（收款记录新增/修改/删除，原独立收管理费页入口已迁入本页）20261203 调整；
+  // 收款锚定下葬记录：未下葬墓位置灰（无锚点），无任何管理费动作同样置灰
+  {
+    labelKey: 'pages.adminfee.period',
+    field: 'endDate',
+    format: 'date',
+    labelAction: 'adminfee',
+    labelDisabled: (row: RoomModel) =>
+      row.intoStatus === INTO_INCOMPLET || !canEnterGraveFeature('adminfee', ['create', 'modify', 'delete']),
+  },
   {
     labelKey: 'pages.gravePlotBusiness.remark',
     field: 'remark',
@@ -1032,6 +1244,9 @@ const onCardAction = (name: string, row: RoomModel) => {
       break;
     case 'reserve':
       handleClickReserve(businessRow);
+      break;
+    case 'adminfee':
+      handleClickAdminfee(businessRow);
       break;
     default:
       break;
@@ -1146,8 +1361,8 @@ const fillBusinessForm = async (idRoom: number, type?: GravePlotBusinessFormType
 
 // 下葬形态提交/删除后停留刷新（refreshBuriedStay）随下葬导航逻辑拆至 useBuriedForm 20261022 巨石拆分
 
-// 返回按钮分级：下葬新增/修改视图先回列表视图（含列表，回填最新记录）；联系人新增/修改视图回列表视图；
-// 列表视图及其他形态直接回列表页 20260924 修改
+// 返回按钮分级：下葬新增/修改视图先回列表视图（含列表，回填最新记录）；联系人/管理费新增或修改视图回列表视图；
+// 列表视图及其他形态直接回列表页 20260924 修改 20261203 扩展管理费
 const onBackBuriedBusiness = () => {
   if (formMode.value === 'buried' && buriedEditMode.value !== 'list') {
     buriedEditMode.value = 'list';
@@ -1161,26 +1376,37 @@ const onBackBuriedBusiness = () => {
     contactsEditMode.value = 'list';
     return;
   }
+  if (formMode.value === 'adminfee' && adminfeeEditMode.value !== 'list') {
+    adminfeeEditMode.value = 'list';
+    return;
+  }
   ClickCreateClose();
 };
 
 // ==================== 下葬形态：记录单选切换/回填（fillBuriedFormRecord/onModifyBuriedRecord）随下葬导航逻辑拆至 useBuriedForm 20261022 巨石拆分 ====================
 
 // ==================== 联系人形态：拉取/刷新/回填/新增/修改/取消逻辑已拆至 useContactsForm（本页经上方解构使用）20261022 巨石拆分 ====================
-// 提交区取消按钮分发：下葬形态重置表单，联系人新增/修改视图退出回列表视图 20260924 新增
+// 提交区取消按钮分发：下葬形态重置表单，联系人/管理费新增或修改视图退出回列表视图 20260924 新增 20261203 扩展管理费
 const onCancelBuriedOrContacts = () => {
   if (formMode.value === 'business' && contactsEditMode.value !== 'list') {
     onCancelContacts();
     return;
   }
+  if (formMode.value === 'adminfee' && adminfeeEditMode.value !== 'list') {
+    onCancelAdminfee();
+    return;
+  }
   onCancelBuried();
 };
 
-// ==================== 下葬形态：删除记录（操作列“删除”，二次确认弹窗）20260923 新增 ====================
-// 删除二次确认弹窗：下葬记录与联系人记录共用（type 区分文案与删除参数）20260924 修改
+// ==================== 记录删除（下葬/联系人/管理费操作列“删除”，二次确认弹窗）20260923 新增 ====================
+// 删除二次确认弹窗：下葬/联系人/管理费收款记录共用（type 区分文案与删除参数）20260924 修改 20261203 扩展管理费
 const confirmVisible = ref(false);
 const deleteTarget = ref<
-  { type: 'buried'; idBuried: number; idRoom: number } | { type: 'contacts'; idContacts: number; idRoom: number } | null
+  | { type: 'buried'; idBuried: number; idRoom: number }
+  | { type: 'contacts'; idContacts: number; idRoom: number }
+  | { type: 'adminfee'; idAdminfee: number; idRoom: number }
+  | null
 >(null);
 const dialogHeader = translate('operate.deleteDataCPrompt');
 const confirmBody = computed(() => {
@@ -1189,12 +1415,15 @@ const confirmBody = computed(() => {
   }
   const { park, yNum, xNum } = formRoomData.value;
   const prefix = `${translate('operate.deleteDataAPrompt')}${park}${yNum}${translate('operate.row')}${xNum}`;
-  return (
-    prefix +
-    (deleteTarget.value.type === 'contacts'
-      ? translate('pages.gravePlotBusiness.deleteContactsInfoPrompt')
-      : translate('pages.gravePlotBusiness.deleteBuriedInfoPrompt'))
-  );
+  const type = deleteTarget.value.type;
+  if (type === 'contacts') {
+    return prefix + translate('pages.gravePlotBusiness.deleteContactsInfoPrompt');
+  }
+  if (type === 'adminfee') {
+    // 收款记录删除后后端按费用链重排剩余管理期，文案沿用原收管理费页删除提示
+    return prefix + translate('pages.adminfee.deleteInfoPrompt');
+  }
+  return prefix + translate('pages.gravePlotBusiness.deleteBuriedInfoPrompt');
 });
 const onCancel = () => {
   deleteTarget.value = null;
@@ -1220,7 +1449,18 @@ const onDeleteContactsRecord = (record: GravePlotBusinessContactsModel) => {
   confirmVisible.value = true;
 };
 
-// 确认删除：下葬记录按 idBuried、联系人按 idContacts 软删，成功后停留本页刷新对应记录列表（连续删除无需重进）20260923 新增 20260924 修改
+// 管理费收款操作列“删除”：记录待删除收款记录并打开二次确认 20261203 新增
+const onDeleteAdminfeeRecord = (record: AdminfeeModel) => {
+  deleteTarget.value = {
+    type: 'adminfee',
+    idAdminfee: record.idAdminfee,
+    idRoom: record.idRoom,
+  };
+  confirmVisible.value = true;
+};
+
+// 确认删除：下葬记录按 idBuried、联系人按 idContacts、管理费收款按 idAdminfee 软删，
+// 成功后停留本页刷新对应记录列表（连续删除无需重进）；管理费删除后后端按费用链重排剩余管理期 20260923 新增 20260924 修改 20261203 扩展管理费
 const onConfirmDelete = async () => {
   if (!deleteTarget.value) {
     return;
@@ -1231,6 +1471,10 @@ const onConfirmDelete = async () => {
   try {
     if (target.type === 'contacts') {
       await deleteGravePlotBusiness({ idRoom: target.idRoom, type: 'contacts', idContacts: target.idContacts });
+    } else if (target.type === 'adminfee') {
+      await removeAdminfeeRecord(target.idRoom, target.idAdminfee);
+      MessagePlugin.success(translate('operate.deleteSuccessPrompt'));
+      return;
     } else {
       await deleteGravePlotBusiness({ idRoom: target.idRoom, type: 'buried', idBuried: target.idBuried });
     }
@@ -1242,6 +1486,7 @@ const onConfirmDelete = async () => {
     }
   } catch (e) {
     logError(e);
+    MessagePlugin.error(extractServerError(e) || translate('operate.deleteFailedPrompt'));
   }
 };
 
@@ -1281,6 +1526,38 @@ const onSelectContact = (row: GravePlotBusinessContactsModel) => {
 
 // 关闭联系人选择页：返回下葬表单，不改动已填内容
 const handleCloseContactsSelect = () => {
+  contactsRecords.value = [];
+  controlPageShow('createModify');
+};
+
+// ==================== 管理费形态：付款人联系人选择（同下葬形态，回填目标为收款表单三字段）20261203 新增 ====================
+// 打开联系人选择页：查该墓位活动联系人（自有接口，与下葬形态共用 contactsRecords/contactsColumns），无记录提示且不跳转
+const handleOpenAdminfeeContactsSelect = async () => {
+  const { idRoom } = formAdminfeeData.value;
+  try {
+    const { list } = await getGravePlotBusinessContacts(idRoom);
+    if (!list || list.length === 0) {
+      return MessagePlugin.warning(translate('pages.gravePlotBusiness.noContact'));
+    }
+    contactsRecords.value = list;
+    controlPageShow('adminfeeContactsSelect');
+  } catch (e) {
+    logError(e);
+    MessagePlugin.error(extractServerError(e) || translate('operate.listLoadFailedPrompt'));
+  }
+};
+
+// 选择联系人：回填付款人/付款人电话/身份证号（contacts contactsPhone→payePrhone、contactsIDCard→payerIDCard），返回收款表单
+const onSelectAdminfeeContact = (row: GravePlotBusinessContactsModel) => {
+  formAdminfeeData.value.payer = row.contacts ?? '';
+  formAdminfeeData.value.payePrhone = row.contactsPhone ?? '';
+  formAdminfeeData.value.payerIDCard = row.contactsIDCard ?? '';
+  contactsRecords.value = [];
+  controlPageShow('createModify');
+};
+
+// 关闭付款人联系人选择页：返回收款表单，不改动已填内容
+const handleCloseAdminfeeContactsSelect = () => {
   contactsRecords.value = [];
   controlPageShow('createModify');
 };
@@ -1456,7 +1733,7 @@ const changeNumberFocus = (value: string, number: string) => {
 };
 
 // 开单关闭：清空数据并回到列表 20260828 梳理,
-// 下葬/联系人形态的记录表格与选择数据、安葬证设置表单随表单关闭一并清空，三视图回默认列表视图 20260923 新增 20260924 修改 20260927 修改
+// 下葬/联系人形态的记录表格与选择数据、安葬证设置表单、管理费收款表单随表单关闭一并清空，三视图回默认列表视图 20260923 新增 20260924 修改 20260927 修改 20261203 扩展管理费
 const ClickCreateClose = () => {
   formRoomData.value = { ...INITIAL_ROOM_DATA };
   resetBusinessForm();
@@ -1465,6 +1742,9 @@ const ClickCreateClose = () => {
   contactsRecords.value = [];
   buriedEditMode.value = 'list';
   contactsEditMode.value = 'list';
+  adminfeeRecords.value = [];
+  adminfeeEditMode.value = 'list';
+  resetAdminfeeForm();
   controlPageShow('list');
 };
 
@@ -1529,6 +1809,13 @@ const submitCore = async () => {
     contactsphone,
     contactsIDCard,
   } = formBusinessData.value;
+
+  // 管理费形态新增/修改视图：确认按钮保存收款记录（adminfee 表，校验与读写/票据见 useAdminfeeForm），
+  // 成功后停留本视图并刷新记录列表（点“取消”回列表可见新记录）20261203 迁入
+  if (formMode.value === 'adminfee') {
+    await saveAdminfee();
+    return;
+  }
 
   // 联系人形态新增/修改视图：确认按钮保存联系人记录（contacts 表，校验与读写见 useContactsForm），
   // 成功后停留本页刷新联系人列表 20260924 新增 20261022 逻辑拆出

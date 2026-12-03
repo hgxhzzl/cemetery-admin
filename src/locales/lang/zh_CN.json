@@ -31,6 +31,9 @@
       "passwordMismatch": "两次输入的新密码不一致",
       "oldPasswordWrong": "旧密码不正确",
       "changePasswordSuccess": "密码修改成功",
+      "newPasswordTooShort": "新密码不得少于 6 位，请重新填写",
+      "newPasswordSameAsPhone": "新密码不得与登录手机号相同，请重新填写",
+      "newPasswordRuleTip": "新密码至少 6 位、不得等于登录手机号",
       "reloginRequired": "密码已修改，请使用新密码重新登录"
     },
     "tagTabs": {
@@ -148,6 +151,8 @@
     "records": " 条记录",
     "row": " 排 ",
     "number": " 号",
+    "serialRow": "排",
+    "serialNumber": "号",
     "emptyPlot": "空位",
     "treeParkPrompt": "请选择树状结构的园区节点",
     "use": "使用",
@@ -647,6 +652,7 @@
       "buriedTitle": "墓位下葬",
       "contactTitle": "墓位联系人",
       "remarkTitle": "墓位备注",
+      "adminfeeTitle": "管理费收款",
       "liaison": "联系人",
       "liaisonPlaceholder": "请必填联系人",
       "liaisonPhone": "电话",

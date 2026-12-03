@@ -1,5 +1,6 @@
 import { request } from '@/utils/request';
 
+import type { AdminfeeModel } from './model/adminfeeModel';
 import type { RoomModel } from './model/roomModel';
 
 const Api = {
@@ -124,9 +125,12 @@ export interface ListGravePlotBusinessCertResult {
   list: GravePlotBusinessCertModel[];
 }
 
-// 新增接口（type 标识形态，后端据此选表：contacts 形态落 contacts 表、certificate 形态落 burial_cert 表）20260923 新增 20260924 修改 20260927 修改
+// 新增接口（type 标识形态，后端据此选表：contacts 形态落 contacts 表、certificate 形态落 burial_cert 表、
+// adminfee 形态落 adminfee 表）20260923 新增 20260924 修改 20260927 修改 20261203 增补 adminfee
 export function insertGravePlotBusiness(
-  data: Partial<GravePlotBusinessModel & GravePlotBusinessCertModel> & { type?: GravePlotBusinessFormType },
+  data: Partial<GravePlotBusinessModel & GravePlotBusinessCertModel & AdminfeeModel> & {
+    type?: GravePlotBusinessFormType;
+  },
 ) {
   return request.post({
     url: Api.insertGravePlotBusiness,
@@ -134,9 +138,12 @@ export function insertGravePlotBusiness(
   });
 }
 
-// 修改墓位业务接口（type=contacts 按 idContacts 更新 contacts 表记录；type=certificate 按 idCert 更新 burial_cert 表记录）20260923 新增 20260924 修改 20260927 修改
+// 修改墓位业务接口（type=contacts 按 idContacts 更新 contacts 表记录；type=certificate 按 idCert 更新 burial_cert 表记录；
+// type=adminfee 按 idAdminfee 更新 adminfee 表记录）20260923 新增 20260924 修改 20260927 修改 20261203 增补 adminfee
 export function updateGravePlotBusiness(
-  data: Partial<GravePlotBusinessModel & GravePlotBusinessCertModel> & { type?: GravePlotBusinessFormType },
+  data: Partial<GravePlotBusinessModel & GravePlotBusinessCertModel & AdminfeeModel> & {
+    type?: GravePlotBusinessFormType;
+  },
 ) {
   return request.post({
     url: Api.updateGravePlotBusiness,
@@ -154,8 +161,9 @@ export function cancelGravePlotBusinessSale(idRoom: number) {
   });
 }
 
-// 业务形态：代码独立但数据表复用原有表——sale 落 sale 表、reserve 落 reserve 表、buried 落 buried 表、contacts 落 contacts 表、certificate 落 burial_cert 表（安葬证设置）、remark 直接更新 room.remark（墓位备注）、默认 graveplotbusiness 表 20260923 修改 20260924 修改 20260927 修改 20261002 修改
-export type GravePlotBusinessFormType = 'sale' | 'reserve' | 'buried' | 'contacts' | 'certificate' | 'remark';
+// 业务形态：代码独立但数据表复用原有表——sale 落 sale 表、reserve 落 reserve 表、buried 落 buried 表、contacts 落 contacts 表、certificate 落 burial_cert 表（安葬证设置）、remark 直接更新 room.remark（墓位备注）、adminfee 落 adminfee 表（管理费收款记录）、默认 graveplotbusiness 表 20260923 修改 20260924 修改 20260927 修改 20261002 修改 20261203 增补 adminfee
+export type GravePlotBusinessFormType =
+  'sale' | 'reserve' | 'buried' | 'contacts' | 'certificate' | 'remark' | 'adminfee';
 
 // 按墓位查询当前活动业务记录，用于修改回填（type 决定查哪张数据表，主键统一别名 idBusiness；certificate 查 burial_cert 表）
 // 泛型 T 默认业务记录列表，certificate 形态由调用方显式指定 Cert 列表，避免联合类型回填不匹配 20260923 新增 20260927 修改
@@ -192,13 +200,15 @@ export function getGravePlotBusinessContacts(idRoom: number) {
 }
 
 // 删除墓位业务接口：业务形态按 idRoom 软删本业务表记录；下葬形态(type=buried)按 idBuried 删单条下葬记录；
-// 联系人形态(type=contacts)按 idContacts 删单条联系人记录；预定形态(type=reserve)软删活动预定并回置墓位预定状态 20260923 修改 20260924 修改 20261023 补充
-// （旧独立预定删除接口已下线，预定删除统一走本接口）
+// 联系人形态(type=contacts)按 idContacts 删单条联系人记录；预定形态(type=reserve)软删活动预定并回置墓位预定状态；
+// 管理费形态(type=adminfee)按 idAdminfee 删单条收款记录并按费用链重排剩余记录 20260923 修改 20260924 修改 20261023 补充 20261203 增补 adminfee
+// （旧独立预定/管理费删除接口已下线，删除统一走本接口）
 export function deleteGravePlotBusiness(params: {
   idRoom: number;
-  type?: 'buried' | 'contacts' | 'reserve';
+  type?: 'buried' | 'contacts' | 'reserve' | 'adminfee';
   idBuried?: number;
   idContacts?: number;
+  idAdminfee?: number;
 }) {
   // 破坏性写操作改 POST:参数直接进 body,不再手工拼 query string(未编码的 type 会破坏 URL) 20261021 审查修复 P0-1,
   return request.post<ListGravePlotBusinessResult>({
