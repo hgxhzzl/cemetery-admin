@@ -74,6 +74,12 @@ export const useSettingStore = defineStore('setting', {
 
       document.documentElement.setAttribute('theme-mode', isDarkMode ? 'dark' : '');
 
+      // 品牌色阶按明/暗两套分别生成（generateColorMap 在暗色下会反转色阶、色值不同），
+      // 切换模式后必须按新模式重新注入样式表：原实现只改 theme-mode 属性，页面上仍是切换前那套
+      // 选择器（亮色为 :root[theme-color=X]、暗色为 :root[theme-color=X][theme-mode=dark]），
+      // 导致主题色不跟着变、需回设置页重选主题色才恢复 20261204 修复
+      this.changeBrandTheme(this.brandTheme);
+
       this.chartColors = isDarkMode ? DARK_CHART_COLORS : LIGHT_CHART_COLORS;
     },
     async changeSideMode(mode: ModeType) {

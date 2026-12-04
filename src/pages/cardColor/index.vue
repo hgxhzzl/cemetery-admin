@@ -6,7 +6,8 @@
           <div class="form-basic-container-title">{{ $t('pages.cardColor.title') }}</div>
           <div class="card-color-tip">{{ $t('pages.cardColor.tip') }}</div>
 
-          <!-- 四态各一行：着色勾选 + 颜色值 + 底色矩形 + 外框矩形（外框由底色按固定步长加深，只读展示） 20261011 新增 -->
+          <!-- 五态各一行：着色勾选 + 外框色值输入 + 外框矩形 + 底色矩形（底色由外框色按固定比例淡化，只读展示）
+               20261011 新增 20261204 改为只填外框色：暗色主题卡底与亮色主题边框都以它为准，避免只调底色在暗色下不生效的误解 -->
           <t-form-item
             v-for="row in formRows"
             :key="row.state"
@@ -18,16 +19,17 @@
                 {{ $t('pages.cardColor.enable') }}
               </t-checkbox>
               <t-input
-                v-model="row.color"
+                v-model="row.border"
                 :disabled="!canSetting || !row.isEnabled"
                 :maxcharacter="7"
                 :style="{ width: '140px' }"
                 :placeholder="$t('pages.cardColor.colorPlaceholder')"
-                @change="syncBorder(row)"
+                @change="syncColor(row)"
               />
-              <span class="card-color-swatch" :style="{ backgroundColor: row.color }"></span>
               <span class="card-color-caption">{{ $t('pages.cardColor.border') }}</span>
               <span class="card-color-swatch" :style="{ backgroundColor: row.border }"></span>
+              <span class="card-color-caption">{{ $t('pages.cardColor.background') }}</span>
+              <span class="card-color-swatch" :style="backgroundSwatchStyle(row)"></span>
             </div>
           </t-form-item>
 
@@ -76,7 +78,16 @@ import { getCardColor, saveCardColor } from '@/api/cardColor';
 import type { CardColorConfig, CardColorState } from '@/api/model/cardColorModel';
 import { hasFunctionPower, useSubmitGuard } from '@/hooks';
 import { translate } from '@/locales';
-import { CARD_COLOR_STATES, darkenColor, isHexColor, normalizeCardColors, reloadCardColors } from '@/utils/cardTheme';
+import { useSettingStore } from '@/store';
+import {
+  CARD_COLOR_STATES,
+  darkCardBgCss,
+  getReadableTextColor,
+  isHexColor,
+  normalizeCardColors,
+  reloadCardColors,
+  tintColor,
+} from '@/utils/cardTheme';
 import { logError } from '@/utils/logger';
 
 defineOptions({
@@ -122,12 +133,23 @@ const loadData = async () => {
   formRows.value = CARD_COLOR_STATES.map((state) => ({ state, ...config[state] }));
 };
 
-// 底色变化时外框按固定步长重新加深 20261011 新增
-const syncBorder = (row: CardColorRow) => {
-  row.border = darkenColor(row.color);
+// 外框色变化时底色按固定比例向白色淡化：唯一输入项（外框色）同时决定亮色主题的浅底与暗色主题的深底 20261204 修改
+const syncColor = (row: CardColorRow) => {
+  row.color = tintColor(row.border);
 };
 
-// 预览样卡样式：与提交后卡片实际取色一致（未着色态回默认底/框） 20261011 新增
+// 当前系统明/暗背景（mode='auto' 时看系统偏好）：配置页的底色展示需与列表卡片同源
+// （明色=外框色淡化的浅底，暗色=外框色混入深色容器的深底）20261204 新增,
+const settingStore = useSettingStore();
+const isDarkMode = computed(() => settingStore.displayMode === 'dark');
+
+// “底色”色块的即时展示：暗色主题与列表卡片用同一条 color-mix（见 darkCardBgCss），
+// 不再固定显示为亮色浅底，避免用户以为暗色下卡底仍是浅色 20261204 调整
+const backgroundSwatchStyle = (row: CardColorRow) => ({
+  backgroundColor: isDarkMode.value ? darkCardBgCss(row.border) : row.color,
+});
+
+// 预览样卡样式：与提交后卡片实际取色一致（未着色态回默认底/框） 20261011 新增 20261204 随明/暗背景切换
 const sampleStyle = (row: CardColorRow) => {
   if (!row.isEnabled) {
     return {
@@ -137,9 +159,11 @@ const sampleStyle = (row: CardColorRow) => {
     };
   }
   return {
-    backgroundColor: row.color,
+    // 暗色主题展示与列表同源的深底（外框色 18% 混入深色容器），文字用白字；
+    // 亮色主题仍是外框色淡化的浅底，文字按底色亮度取深字/白字 20261204 调整
+    backgroundColor: isDarkMode.value ? darkCardBgCss(row.border) : row.color,
     borderColor: row.border,
-    color: 'var(--td-text-color-primary)',
+    color: isDarkMode.value ? '#FFFFFF' : getReadableTextColor(row.color),
   };
 };
 
@@ -153,7 +177,8 @@ const onSubmit = () => {
   run(submitCore);
 };
 const submitCore = async () => {
-  const invalid = formRows.value.find((row) => row.isEnabled && !isHexColor(row.color));
+  // 外框色是用户输入项，底色是它派生出来的，两项都校验：底色派生函数对非法值原样返回，不会自己收敛
+  const invalid = formRows.value.find((row) => row.isEnabled && (!isHexColor(row.border) || !isHexColor(row.color)));
   if (invalid) {
     return MessagePlugin.warning(translate('pages.cardColor.invalidColor'));
   }

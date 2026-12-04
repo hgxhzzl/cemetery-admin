@@ -3,11 +3,15 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   BORDER_DARKEN_STEP,
   CARD_COLOR_STATES,
+  CARD_DARK_BG_MIX_PERCENT,
+  darkCardBgCss,
   darkenColor,
   DEFAULT_CARD_COLORS,
+  getReadableTextColor,
   isCardStateEnabled,
   isHexColor,
   normalizeCardColors,
+  tintColor,
 } from '@/utils/cardTheme';
 
 // 切断 @/api/cardColor → @/utils/request → store/router 的模块链，
@@ -49,6 +53,45 @@ describe('cardTheme: 外框派生色', () => {
 
   it('加深步长常量被单点引用（改这一处即全局生效）', () => {
     expect(BORDER_DARKEN_STEP).toBe(16);
+  });
+});
+
+describe('cardTheme: 底色派生（外框色 → 底色）', () => {
+  it('向白色淡化 8%，结果精确可复算且为合法大写色值', () => {
+    // #00a870 取 8% 混入白色，得到 #EBF8F4
+    expect(tintColor('#00a870')).toBe('#EBF8F4');
+    expect(tintColor('#fca678')).toBe('#FFF8F4');
+    expect(isHexColor(tintColor('#0052D9'))).toBe(true);
+  });
+
+  it('步长是混入比例：100 即外框色本身，0 为纯白；非法色值原样返回', () => {
+    expect(tintColor('#00a870', 100)).toBe('#00A870');
+    expect(tintColor('#00a870', 0)).toBe('#FFFFFF');
+    expect(tintColor('not-a-color')).toBe('not-a-color');
+  });
+});
+
+describe('cardTheme: 暗色卡底 CSS 值', () => {
+  it('与列表 mixin 同一口径：外框色 18% 混入主题深色容器，明暗切换由浏览器自己解析', () => {
+    expect(CARD_DARK_BG_MIX_PERCENT).toBe(18);
+    expect(darkCardBgCss('#0052d9')).toBe('color-mix(in srgb, #0052d9 18%, var(--td-bg-color-container))');
+  });
+});
+
+describe('cardTheme: 预览卡可读文字色', () => {
+  it('浅底给深字：默认五态底色都属亮色', () => {
+    CARD_COLOR_STATES.forEach((state) => {
+      expect(getReadableTextColor(DEFAULT_CARD_COLORS[state].color)).toBe('#1F1F1F');
+    });
+  });
+
+  it('暗底给白字：深蓝/纯黑等底色上白字才看得清', () => {
+    expect(getReadableTextColor('#0052D9')).toBe('#FFFFFF');
+    expect(getReadableTextColor('#000000')).toBe('#FFFFFF');
+  });
+
+  it('非法色值按深字处理，不抛错', () => {
+    expect(getReadableTextColor('oops')).toBe('#1F1F1F');
   });
 });
 

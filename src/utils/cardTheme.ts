@@ -101,6 +101,57 @@ export function darkenColor(hex: string, step = BORDER_DARKEN_STEP): string {
   return rgbToHex(nr, ng, nb);
 }
 
+// 卡片底色淡化比例：由外框色向白色混合的百分比。20261204 起卡片颜色页只让用户填外框色
+// （暗色主题的卡底与亮色主题的边框都由它决定），亮色主题的浅色底则按此比例从外框色淡化得到
+export const CARD_BG_TINT_STEP = 8;
+
+// 同色相淡化（向白色混色）：外框色饱和度越高，派生出的浅色底越暖/越明显；非法色值原样返回 20261204 新增
+export function tintColor(hex: string, step = CARD_BG_TINT_STEP): string {
+  if (!isHexColor(hex)) {
+    return hex;
+  }
+  const [r, g, b] = hexToRgb(hex);
+  const ratio = step / 100;
+  const toWhite = (channel: number) => channel * ratio + 255 * (1 - ratio);
+  return rgbToHex(toWhite(r), toWhite(g), toWhite(b));
+}
+
+// 暗色主题下的卡片底色混色比例：必须与 card-page-mixins.less 的 cms-card-status-frame 中
+// html[theme-mode='dark'] 分支的 18% 保持一致（CSS 无法引用 JS 常量，改动时两边同步）20261204 新增
+export const CARD_DARK_BG_MIX_PERCENT = 18;
+
+// 暗色主题卡片底色的 CSS 值：外框色与主题深色容器按固定比例混合。
+// 返回字符串直接赋给 background-color 即可，与列表卡片实际取值同源，供卡片颜色页的
+// 底色色块与预览卡随系统明/暗背景切换时展示同一口径 20261204 新增
+export function darkCardBgCss(border: string): string {
+  return `color-mix(in srgb, ${border} ${CARD_DARK_BG_MIX_PERCENT}%, var(--td-bg-color-container))`;
+}
+
+// 预览卡上的可读文字色：固定深字/白字，不跟随主题（预览卡底色是用户选的固定色，亮暗两套主题通用）20261204 新增
+const READABLE_TEXT_DARK = '#1F1F1F';
+const READABLE_TEXT_LIGHT = '#FFFFFF';
+// 深字与白字对比度相等的分界亮度（WCAG 相对亮度，约 0.2）：低于它用白字，高于它用深字
+const READABLE_TEXT_LUMINANCE_THRESHOLD = 0.2;
+
+// WCAG 相对亮度：先对 sRGB 通道做伽马还原再按视见权重加权（0=纯黑，1=纯白）20261204 新增
+function relativeLuminance(hex: string): number {
+  const [r, g, b] = hexToRgb(hex).map((channel) => {
+    const value = channel / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+// 在给定底色上选看得清的文字色：亮底给深字、暗底给白字，非法色值按深字处理。
+// 供卡片颜色页的预览色卡使用：原先预览卡文字取主题正文色，暗色主题下浅色预览卡上是浅色字，看不清 20261204 新增
+// 注：卡片业务页的浅色底在暗色主题下已改成深底（见 card-page-mixins 的 cms-card-status-frame），不依赖本函数
+export function getReadableTextColor(hex: string): string {
+  if (!isHexColor(hex)) {
+    return READABLE_TEXT_DARK;
+  }
+  return relativeLuminance(hex) > READABLE_TEXT_LUMINANCE_THRESHOLD ? READABLE_TEXT_DARK : READABLE_TEXT_LIGHT;
+}
+
 // 库值与兜底值合并：逐态取字段，缺失/非法字段回落默认，杜绝半截 JSON 让卡片整片失色 20261011 新增
 export function normalizeCardColors(
   raw: Partial<Record<CardColorState, Partial<CardColorItem>>> | null | undefined,
