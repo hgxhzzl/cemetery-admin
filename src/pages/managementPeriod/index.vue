@@ -15,7 +15,8 @@
           @submit="onSubmit"
         >
           <div class="cms-query-filter-row cms-query-filter-row-fixed-three">
-            <!-- 区域由墓位管理下区域三级菜单经路由下发：下拉框仅展示当前区域且不可用（不可切换，同墓位业务页）20260925 修改；
+            <!-- 区域筛选：本页菜单 20261204 已由墓区业务的区域三级菜单迁到查询统计，路由不再下发 region，
+                 改为与其余查询页一致的可选区域下拉（默认取区域列表第一项，切换时清空园区）；
                  区域内容窄，收窄至 120px（页面专属类），不沿用 basic 286px 固定宽 -->
             <t-form-item
               :label="t('pages.managementPeriod.region')"
@@ -25,11 +26,10 @@
               <t-select
                 v-model="formData.region"
                 class="cms-filter-control managementPeriod-filter-control-narrow"
-                disabled
+                :options="regionOptions"
                 :placeholder="t('pages.managementPeriod.regionPlaceholder')"
-              >
-                <t-option :value="menuRegion" :label="menuRegion">{{ menuRegion }}</t-option>
-              </t-select>
+                @change="onRegionChange"
+              />
             </t-form-item>
 
             <t-form-item
@@ -233,8 +233,8 @@ import { useRoute } from 'vue-router';
 
 import type { ManagementPeriodModel } from '@/api/managementPeriod';
 import { getManagementPeriodList, updateManagementPeriod } from '@/api/managementPeriod';
-import type { ListParkModel } from '@/api/model/parkModel';
-import { getParkList } from '@/api/park';
+import type { ListParkModel, SelectModel } from '@/api/model/parkModel';
+import { getParkList, getRegionList } from '@/api/park';
 import RoomDetail from '@/components/room-detail/index.vue';
 import { QUERY_FORM_LABEL_WIDTH } from '@/constants';
 import {
@@ -309,12 +309,21 @@ const searchForm: FormData = {
   endDate: dayjs().format('YYYY-MM-DD'),
 };
 
-// 区域由墓位管理下区域三级菜单经路由meta下发，挂载时读取一次预设筛选；
-// keep-alive按fullPath区分实例，各区域tab互不影响，无需响应式监听 20260925 新增,
+// 区域初值：本页菜单 20261204 已由墓区业务的区域三级菜单迁到查询统计，路由不再下发 meta.region；
+// 这里仍读一次 meta.region（旧书签/其他入口带入时沿用该区域），为空时等区域列表加载后默认选第一项 20260925 修改,
 const menuRegion = (useRoute().meta.region as string) || '';
 const formData = ref<FormData>({ ...searchForm, region: menuRegion });
 const tableRef = ref();
+const dataRegionList = ref<Array<SelectModel>>([]);
 const dataParkList = ref<Array<ListParkModel>>([]);
+
+// 区域下拉选项（接口 value 即区域名，与园区列表的 region 字段同源）
+const regionOptions = computed(() => dataRegionList.value.map((item) => ({ value: item.value, label: item.label })));
+
+// 切换区域时清空园区选择，避免园区与区域不匹配（与其余查询页一致）
+const onRegionChange = () => {
+  formData.value.park = '';
+};
 
 // 无限滚动加载状态机（分页/防抖/到底追加/查询重置滚动归零）收敛于公共 useInfiniteScrollQuery 20260914 抽取
 const { data, pagination, loading, hasMore, fetchData, onSubmit, handleScroll } =
@@ -540,7 +549,23 @@ const loadParkOptions = async () => {
   }
 };
 
-onMounted(() => {
+// 区域下拉数据加载：加载后默认选中第一个区域作为初值（可切换）20261204 新增,
+const loadRegionOptions = async () => {
+  try {
+    const { list } = await getRegionList();
+    dataRegionList.value = list;
+    if (!formData.value.region && list.length > 0) {
+      // 接口实际返回 tagName 字符串，SelectModel 类型声明为 number，转换后赋值 20260925 修改,
+      formData.value.region = String(list[0].value);
+    }
+  } catch (e) {
+    logError(e);
+  }
+};
+
+onMounted(async () => {
+  // 先加载区域并赋初值，再执行首次查询，确保首屏数据带区域过滤（与其余查询页一致）20261204 修改,
+  await loadRegionOptions();
   loadParkOptions();
   fetchData(true);
 });
