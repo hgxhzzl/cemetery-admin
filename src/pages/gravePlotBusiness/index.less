@@ -136,6 +136,16 @@
     width: 100% !important;
   }
 
+  // 销售形态收款人输入框（右侧带“选择”按钮）：定宽 245px，加 8px 间距与“选择”按钮后整组宽约等于同列 312px；
+  // 同 contacts-inline-input/payer-inline-input 的 wrap + 内部 .t-input 双层覆盖模式（TDesign 的 class 落在 wrap 上）20261204 新增
+  :deep(.payee-inline-input.t-input__wrap) {
+    width: 245px !important;
+  }
+
+  :deep(.payee-inline-input .t-input) {
+    width: 100% !important;
+  }
+
   // 安葬者B/C/D 一行三列：输入框填满各自 8 列列宽（三个等宽填满整行，适合一行显示），
   // 覆盖 cms-form-inputs-fixed 的 322px !important（同 contacts-inline-input 的 wrap+inner 双层覆盖模式）20260928 新增
   :deep(.cert-deceased-bcd-input.t-input__wrap) {
@@ -205,11 +215,10 @@
 .buried-record-table {
   .cms-record-table-vertical();
 
-  // 列表行高：表体单元格上下内边距 6px（默认 8px 压缩至 3px 后视觉过紧，回调至 6px；仅本页生效不影响下葬页）20260923 修改
-  :deep(td) {
-    padding-top: 6px;
-    padding-bottom: 6px;
-  }
+  // 表头与数据行同高（下葬/联系人/管理费三张记录列表共用）：行高规则统一由公共 mixin 提供，
+  // 定高 40px + 纵向内边距归零 + 单元格行内链接不撑高行；原先此处 td 上下 6px 内边距会让数据行（35px）
+  // 比表头（39px）矮，且挡不住 32px 内联元素把数据行撑到 49px 20261204 统一
+  .cms-record-table-row();
 
   // 操作列“修改/删除”链接间距 20260923 新增
   :deep(.record-op-links) {

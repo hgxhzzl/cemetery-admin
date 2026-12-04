@@ -21,7 +21,13 @@ export interface RoomQueryModel {
   // 销售金额（sale.realPrice）：活动销售记录的实收金额，未销售墓位为 null 20261011 新增
   realPrice: number | null;
   deceased: string;
-  contacts: string;
+  // 联系人：列表按“姓名占 4 个汉字宽 + 11 位电话”展示，只取最新一条有效联系人的姓名/电话；
+  // contactsCount > 1 时末尾加 "..." 提示还有第二个联系人（完整名单在详情的联系人卡片）20261204 修改
+  contacts: string | null;
+  contactsPhone: string | null;
+  contactsCount: number;
+  // 全部联系人整串（姓名+电话、「；」分隔）：供单元格悬停浮层展示，列表单元格只显示首个联系人 20261204 新增
+  contactsAll: string | null;
   // 备注（room.remark）：列表新增备注列并参与关键词查找 20261003 新增
   remark: string;
   // 接口返回迁出状态供勾选过滤定位，列表不展示该列 20260924 修改

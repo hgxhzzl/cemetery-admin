@@ -112,13 +112,39 @@
           <template #createDate="{ row }">
             {{ formatDate(row.createDate) }}
           </template>
-          <!-- 预定人信息：预定人姓名+电话拼一列（销售成交后预定记录软删即为空）；预定限期列已按需求移除，不再展示 20261129 新增 20261130 去掉限期 -->
+          <!-- 预定人信息：20261204 与联系人列同口径——姓名定宽 4 个汉字（不足留白、超长省略）后接电话，姓名在前；
+               销售成交后预定记录软删即为空，一穴只有一条活动预定，故不加 "..."、不弹浮层 20261129 新增 20261204 改格式 -->
           <template #reserver="{ row }">
-            {{ formatReserver(row) }}
+            <span class="cms-namephone-cell">
+              <span class="cms-namephone-name">{{ formatFixedName(row.liaison) }}</span>
+              <span class="cms-namephone-phone">{{ trimPhone(row.liaisonPhone) }}</span>
+            </span>
+          </template>
+          <!-- 购墓人：20261204 与联系人列同口径——姓名定宽 4 个汉字 + 购墓人电话（sale.payerPhone，取最新活动销售记录）20261204 改格式 -->
+          <template #buyer="{ row }">
+            <span class="cms-namephone-cell">
+              <span class="cms-namephone-name">{{ formatFixedName(row.buyer) }}</span>
+              <span class="cms-namephone-phone">{{ trimPhone(row.payerPhone) }}</span>
+            </span>
           </template>
           <!-- 销售金额：千分位展示，写法同销售查询页 realPrice 插槽（20261011 新增） -->
           <template #realPrice="{ row }">
             {{ formatPrice(row.realPrice) }}
+          </template>
+          <!-- 联系人：姓名定宽 4 个汉字（不足留白、超长省略），后接 11 位电话；有第二个联系人时末尾加 "..."；
+               多于 1 个联系人时整格悬停浮层列出全部联系人（首个联系人已完整展示，单联系人不再弹浮层）20261204 新增 -->
+          <template #contacts="{ row }">
+            <t-tooltip
+              v-if="row.contactsCount > 1 && row.contactsAll"
+              :content="row.contactsAll"
+              :overlay-style="CONTACT_TOOLTIP_STYLE"
+            >
+              <span class="cms-namephone-cell">
+                <span class="cms-namephone-name">{{ formatFixedName(row.contacts) }}</span>
+                <span class="cms-namephone-phone">{{ trimPhone(row.contactsPhone) }}</span>
+                <span v-if="row.contactsCount > 1" class="cms-namephone-more">...</span>
+              </span>
+            </t-tooltip>
           </template>
           <template #op="{ row }">
             <t-link theme="primary" @click="handleClickDetail(row)">
@@ -195,12 +221,54 @@ useTabCacheName('RoomQuery');
 const isDetailShow = ref(false);
 
 // ==================== 列表：筛选与表格 ====================
-// 预定人信息列：预定人电话在前、姓名在后拼一列展示（colKey=reserver 不落库，由活动预定记录两字段拼成），
-// 缺失侧自动省略；销售成交后预定记录软删、限期副本置空，自然为空 20261129 新增 20261130 改为电话+姓名,
-const formatReserver = (row: RoomQueryModel) =>
-  [row.liaisonPhone, row.liaison]
-    .filter((item) => item !== null && item !== undefined && String(item).trim() !== '')
-    .join(' ');
+// 姓名 + 电话三列（联系人/预定人/购墓人）共用的定展示格式 20261204 定：
+// 姓名占 4 个汉字宽（不足留白、超过 4 字末尾逐字让位给 …）+ 电话，联系人多于 1 个时末尾加 "..."；
+// 宽度按“汉字 2、其它字符 1”折算（4 个汉字 = 8 个单位）；
+// 单元格内用定宽 4em 的姓名 span 对齐电话（比例字体下半角空格补不齐），CSV 用空格补齐同样宽度。
+const NAME_WIDTH_UNITS = 8;
+const NAME_ELLIPSIS_UNITS = 2;
+// 联系人悬停浮层：仅多于 1 个联系人时出现（列出全部联系人，含被省略的姓名全文）；
+// 内容可能很长，限宽 320px 折行，避免浮层横向拉满 20261204 新增
+// Record<string, string> 对应 TDesign 浮层的 Styles 类型（CSSProperties 缺索引签名，直接传入会报类型不兼容）
+const CONTACT_TOOLTIP_STYLE: Record<string, string> = {
+  maxWidth: '320px',
+  whiteSpace: 'normal',
+  wordBreak: 'break-all',
+};
+const charWidth = (char: string) => (char.codePointAt(0)! > 0xff ? 2 : 1);
+
+// 姓名截断：放不下 4 个汉字宽时，末尾逐字让位给省略号（仍占 4 个汉字宽，如“欧阳娜娜娜”→“欧阳娜…”）
+const formatFixedName = (name?: string | null) => {
+  const chars = Array.from((name ?? '').trim());
+  let width = chars.reduce((total, char) => total + charWidth(char), 0);
+  if (width <= NAME_WIDTH_UNITS) {
+    return chars.join('');
+  }
+  let excess = width + NAME_ELLIPSIS_UNITS - NAME_WIDTH_UNITS;
+  while (excess > 0) {
+    const char = chars.pop();
+    if (char === undefined) {
+      break;
+    }
+    width -= charWidth(char);
+    excess = width + NAME_ELLIPSIS_UNITS - NAME_WIDTH_UNITS;
+  }
+  return `${chars.join('')}…`;
+};
+
+const trimPhone = (phone?: string | null) => (phone ?? '').trim();
+
+// 三列导出用文本：姓名按 4 个汉字宽补空格，再拼电话与可选的 "..."（无姓名时不补空格）
+const formatNamePhoneText = (name?: string | null, phone?: string | null, more = false) => {
+  const fixedName = formatFixedName(name);
+  const phoneText = trimPhone(phone);
+  if (!fixedName && !phoneText) {
+    return '';
+  }
+  const nameWidth = Array.from(fixedName).reduce((total, char) => total + charWidth(char), 0);
+  const padding = ' '.repeat(Math.max(NAME_WIDTH_UNITS - nameWidth, 0));
+  return `${fixedName}${padding}${phoneText}${more ? '...' : ''}`.trimEnd();
+};
 
 // 列宽调整：每列足够展示完整内容，容器不足时横向滚动而非压缩 20260924 新增
 const COLUMNS: PrimaryTableCol<TableRowData>[] = [
@@ -209,16 +277,19 @@ const COLUMNS: PrimaryTableCol<TableRowData>[] = [
   { title: translate('pages.roomQuery.region'), align: 'left', width: 110, colKey: 'region', ellipsis: true },
   { title: translate('pages.roomQuery.park'), align: 'left', width: 200, colKey: 'park', ellipsis: true },
   { title: translate('pages.roomQuery.xyNumber'), width: 130, colKey: 'xyNumber', ellipsis: true },
-  // 预定人信息簇：位于墓位编号之后、销售信息（购墓人等）之前，取墓位活动预定记录的电话+姓名；
-  // 预定限期列已按需求从列表移除 20261129 新增 20261130 只保留预定人并调整为电话在前
-  { title: translate('pages.roomQuery.reserver'), width: 200, colKey: 'reserver', ellipsis: true },
-  { title: translate('pages.roomQuery.buyer'), width: 100, colKey: 'buyer', ellipsis: true },
+  // 预定人信息簇：位于墓位编号之后、销售信息（购墓人等）之前，取墓位活动预定记录；
+  // 20261204 与联系人列同口径：姓名定宽 4 个汉字 + 电话（姓名在前，由脚本截断，不需 ellipsis）20261129 新增 20261204 改格式
+  { title: translate('pages.roomQuery.reserver'), width: 200, colKey: 'reserver' },
+  // 购墓人：20261204 与联系人列同口径，姓名 + 购墓人电话（sale.payerPhone）；姓名超长由脚本省略
+  { title: translate('pages.roomQuery.buyer'), width: 200, colKey: 'buyer' },
   // 销售金额（sale.realPrice）：跟在购墓人后、销售日期前凑成销售信息簇，右对齐同销售查询页；
   // 未销售墓位无活动销售记录，该列为空 20261011 新增
   { title: translate('pages.roomQuery.realPrice'), width: 120, align: 'right', colKey: 'realPrice' },
   { title: translate('pages.roomQuery.createDate'), width: 120, colKey: 'createDate' },
   { title: translate('pages.roomQuery.deceased'), width: 120, colKey: 'deceased', ellipsis: true },
-  { title: translate('pages.roomQuery.contacts'), width: 300, colKey: 'contacts', ellipsis: true },
+  // 联系人列：20261204 定格式——姓名占 4 个汉字宽（不足留白、超长省略）+ 11 位电话，有第二个联系人时末尾加 "..."；
+  // 姓名定宽 4em、电话约 11 位宽，列宽取 200 即可容纳，不再需要 ellipsis 省略与悬停
+  { title: translate('pages.roomQuery.contacts'), width: 200, colKey: 'contacts' },
   // 备注列（room.remark）：位于联系人之后、操作列之前，过长省略展示 20261003 新增
   { title: translate('pages.roomQuery.remark'), align: 'left', width: 200, colKey: 'remark', ellipsis: true },
   {
@@ -335,8 +406,9 @@ const handleExport = async () => {
   }
   exporting.value = true;
   try {
-    // 表头与表格列一致：序号/区域/园区/墓位编号/预定限期/预定人/购墓人/销售金额/销售日期/安葬者/联系人/备注（购墓人电话列已不显示）
-    // 20260924 修改 20260926 修改 20261003 加备注 20261011 加销售金额 20261129 加预定限期与预定人,
+    // 表头与表格列一致：序号/区域/园区/墓位编号/预定人/购墓人/销售金额/销售日期/安葬者/联系人/备注
+    // 20260924 修改 20260926 修改 20261003 加备注 20261011 加销售金额 20261129 加预定人,
+    // 20261204 预定人与购墓人改为与联系人同口径（姓名按 4 个汉字宽补齐 + 电话）
     await exportCsv<RoomQueryModel>({
       fileName: '墓位信息查询',
       headers: [
@@ -359,12 +431,12 @@ const handleExport = async () => {
         row.region,
         row.park,
         row.xyNumber,
-        formatReserver(row),
-        row.buyer,
+        formatNamePhoneText(row.liaison, row.liaisonPhone),
+        formatNamePhoneText(row.buyer, row.payerPhone),
         row.realPrice,
         formatDate(row.createDate ?? undefined),
         row.deceased,
-        row.contacts,
+        formatNamePhoneText(row.contacts, row.contactsPhone, row.contactsCount > 1),
         row.remark,
       ],
     });

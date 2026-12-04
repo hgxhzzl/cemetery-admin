@@ -172,6 +172,8 @@ const COLUMNS: PrimaryTableCol<TableRowData>[] = [
   { title: translate('pages.transferOutQuery.transferOutDate'), width: 120, colKey: 'transferOutDate' },
   { title: translate('pages.transferOutQuery.reason'), width: 240, colKey: 'reason', ellipsis: true },
   { title: translate('pages.transferOutQuery.contacts'), width: 110, colKey: 'contacts', ellipsis: true },
+  // 联系人电话：迁出登记时随联系人一并记录的 transfer_out.contactsphone，后端列表已随行返回 20261204 新增
+  { title: translate('pages.transferOutQuery.contactsphone'), width: 140, colKey: 'contactsphone', ellipsis: true },
   {
     title: translate('operate.operation'),
     align: 'left',
@@ -245,7 +247,7 @@ const handleExport = async () => {
   }
   exporting.value = true;
   try {
-    // 表头与表格列一致：序号/区域/园区/墓区编号/迁出日期/原因/联系人
+    // 表头与表格列一致：序号/区域/园区/墓区编号/迁出日期/原因/联系人/联系人电话
     await exportCsv<TransferOutQueryModel>({
       fileName: '墓区迁出查询',
       headers: [
@@ -256,6 +258,7 @@ const handleExport = async () => {
         translate('pages.transferOutQuery.transferOutDate'),
         translate('pages.transferOutQuery.reason'),
         translate('pages.transferOutQuery.contacts'),
+        translate('pages.transferOutQuery.contactsphone'),
       ],
       fetchPage: (current, pageSize) => getTransferOutQueryList(getQueryParams(current, pageSize)),
       // 序号从 1 连续编号；日期与列表一致格式化
@@ -267,6 +270,8 @@ const handleExport = async () => {
         formatDate(row.transferOutDate),
         row.reason,
         row.contacts,
+        // 老记录早期未录电话时导出空串，不写 null 避免 CSV 出现字面量 null 20261204 新增
+        row.contactsphone ?? '',
       ],
     });
   } catch (e) {

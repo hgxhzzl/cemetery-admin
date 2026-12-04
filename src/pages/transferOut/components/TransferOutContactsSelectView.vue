@@ -120,5 +120,21 @@ const emit = defineEmits<{
 // 联系人记录表：外框 + 竖格线（页 index.less 同款）
 .transferOut-record-table {
   .cms-record-table-vertical();
+
+  // 表头与数据行同高（定高 40px、纵向内边距归零、单元格行内链接不撑高行）：
+  // 与墓位业务页各记录列表、另两个记录选择页共用同一套行高规则 20261204 统一
+  .cms-record-table-row();
+
+  // 操作列与左侧数据列之间不画竖线（与墓位业务页记录列表同款）：
+  // 该线由前一列右边框（竖格线 mixin）与操作列左边框（TDesign bordered 逐格 border-left）叠成，两处都需去掉 20261204 统一
+  :deep(th:nth-last-child(2)),
+  :deep(td:nth-last-child(2)) {
+    border-right: none;
+  }
+
+  :deep(th:last-child),
+  :deep(td:last-child) {
+    border-left: none;
+  }
 }
 </style>

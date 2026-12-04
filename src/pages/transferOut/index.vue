@@ -107,6 +107,7 @@
             :rows="transferOutCardRows"
             :zoom="transferOutZoom"
             :total-text="listTotalText"
+            :total-count="visibleTransferOutRoomList.length"
             :meta-fields="cardMetaFields"
             :actions="cardActions"
             :card-class="cardStatusClass"
@@ -116,6 +117,28 @@
             @action="onCardAction"
             @scroll="transferOutCardScrollTop = $event"
           >
+            <!-- 工具行左侧（记录数右侧）：四态数量统计，与墓位业务页/墓位设置页同一口径（四项按各自事实独立计数），
+                 颜色图例仍走 toolbar-legend 20261204 新增 -->
+            <template #toolbar-summary>
+              <div class="transferOut-list-toolbar__summary">
+                <span class="transferOut-summary-item">
+                  {{ $t('statusType.saleStatusEnum.unsold') }}
+                  <strong class="transferOut-summary-item__value">{{ transferOutStatusSummary.unsold }}</strong>
+                </span>
+                <span class="transferOut-summary-item">
+                  {{ $t('statusType.saleStatusEnum.sold') }}
+                  <strong class="transferOut-summary-item__value">{{ transferOutStatusSummary.sold }}</strong>
+                </span>
+                <span class="transferOut-summary-item">
+                  {{ $t('statusType.intoStatusEnum.buried') }}
+                  <strong class="transferOut-summary-item__value">{{ transferOutStatusSummary.buried }}</strong>
+                </span>
+                <span class="transferOut-summary-item">
+                  {{ $t('pages.gravePlotBusiness.legendExpired') }}
+                  <strong class="transferOut-summary-item__value">{{ transferOutStatusSummary.expired }}</strong>
+                </span>
+              </div>
+            </template>
             <!-- 工具行右侧：仅需注入外框颜色图例（未销售橙/已预定黄/已销售绿/已下葬蓝/管理到期浅红，同墓位业务页）；
                  放大/缩小卡片控件已交 RoomCardList 组件统一持有 20261020 P2 S1a -->
             <template #toolbar-legend>
@@ -298,6 +321,7 @@ import type { CardRowArg } from '@/hooks';
 import {
   hasFunctionPower,
   useCardGrid,
+  useCardStatusSummary,
   usePageSwitch,
   useParkRoomFilter,
   useRoomDetail,
@@ -416,6 +440,11 @@ const {
   totalText: listTotalText,
 } = useCardGrid(visibleTransferOutRoomList);
 
+// 底部记录数右侧的四态数量统计（未销售/已销售/已下葬/管理到期）：数据源与记录数同源（已过滤迁出），
+// 判定口径（四项按各自事实独立计数、不套用着色优先级）统一在 useCardStatusSummary 内维护，
+// 与墓位业务页/墓位设置页共用同一份 20261204 新增
+const transferOutStatusSummary = useCardStatusSummary(visibleTransferOutRoomList);
+
 // 排序选项：对排号 yNum 升/降序，默认降序；useCardGrid 内行组固定按排号升序分组，
 // 降序时反转行组（组内序号顺序不变），升序保持原序，同墓位业务页 20260925 新增
 const transferOutCardRows = computed(() =>
@@ -496,7 +525,8 @@ const deleteColumns: PrimaryTableCol[] = [
   { title: translate('pages.transferOut.transferOutDate'), colKey: 'transferOutDate' },
   { title: translate('pages.transferOut.destination'), colKey: 'destination', ellipsis: true },
   { title: translate('pages.transferOut.reason'), colKey: 'reason', ellipsis: true },
-  { title: translate('operate.operation'), colKey: 'op', width: 90 },
+  // 操作列宽 110 + 居中，与墓位业务页各记录列表、各选择页的操作列同宽同对齐 20261204 统一
+  { title: translate('operate.operation'), colKey: 'op', width: 110, align: 'center' },
 ];
 
 const resetFormData = (idRoom = 0) => {
@@ -531,7 +561,8 @@ const contactsColumns: PrimaryTableCol[] = [
   { title: translate('pages.contacts.contacts'), colKey: 'contacts' },
   { title: translate('pages.contacts.contactsPhone'), colKey: 'contactsPhone', width: 140 },
   { title: translate('pages.contacts.contactsIDCard'), colKey: 'contactsIDCard', width: 180 },
-  { title: translate('operate.operation'), colKey: 'op', width: 90 },
+  // 操作列宽 110 + 居中，与墓位业务页各记录列表、另两个选择页的操作列同宽同对齐 20261204 统一
+  { title: translate('operate.operation'), colKey: 'op', width: 110, align: 'center' },
 ];
 
 // 打开联系人选择页：查该墓位活动联系人，无记录提示且不跳转（同墓位业务页下葬）20261005 新增

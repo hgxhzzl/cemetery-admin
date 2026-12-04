@@ -18,6 +18,10 @@
   }
 }
 
+// 底部记录数右侧的四态数量统计（未销售/已销售/已下葬/管理到期）：与墓位业务页/墓位设置页同一公共 mixin，
+// 12px 次要色 + 数量主色 600，紧贴“共 N 条记录” 20261204 新增
+.cms-toolbar-status-summary(transferOut);
+
 // 底部工具行右侧容器与缩放控件已由 RoomCardList 组件统一持有（roomcard-list-toolbar__right/__zoom），
 // 本页插槽仅注入图例，下方为图例及其子项的本页作用域样式（slot 内容携带本页 scoped 属性，可命中）
 // 外框颜色图例（同墓位业务页图例样式：小矩形色块 + 12px 文字）20260926 新增
@@ -120,4 +124,20 @@
 // ==================== 记录选择列表（修改页/删除页）：外框 + 竖格线 ====================
 .transferOut-record-table {
   .cms-record-table-vertical();
+
+  // 表头与数据行同高（定高 40px、纵向内边距归零、单元格行内链接/按钮不撑高行）：
+  // 与墓位业务页各记录列表、三个记录选择页共用同一套行高规则 20261204 统一
+  .cms-record-table-row();
+
+  // 末列（修改页单选列 / 删除页操作列）与左侧数据列之间不画竖线（与墓位业务页记录列表同款）：
+  // 该线由前一列右边框（竖格线 mixin）与末列左边框（TDesign bordered 逐格 border-left）叠成，两处都需去掉 20261204 统一
+  :deep(th:nth-last-child(2)),
+  :deep(td:nth-last-child(2)) {
+    border-right: none;
+  }
+
+  :deep(th:last-child),
+  :deep(td:last-child) {
+    border-left: none;
+  }
 }

@@ -332,6 +332,39 @@
     background-color: var(--cms-card-reserved-bg);
     border-color: var(--cms-card-reserved-border);
   }
+
+  // 暗色主题：上面五态底色是为亮色主题配的浅色（接近白），而卡片正文/编号/操作链接在暗色下是浅色文字，
+  // 浅底配浅字导致卡片内容看不清。故暗色下把状态卡底改为「该态外框色 × 深色容器」的混合深色：
+  // 外框色饱和度高，用它作色相来源才能看出是哪个状态（直接拿浅色底混只会得到灰，状态色丢失），
+  // 外框色与图例色不变，正文继续沿用主题浅色即可读；混色比例越低越暗，18% 为实测可辨且不刺眼 20261204 新增
+  // 每个状态块前一行是旧内核（不支持 color-mix）的回退：落到卡片默认深底，浅字仍可读，仅丢状态色相 20261204 新增
+  // 混色比例 18% 与 utils/cardTheme.ts 的 CARD_DARK_BG_MIX_PERCENT 同源（卡片颜色页的底色色块/预览卡复用同一口径），改动时两边同步
+  html[theme-mode='dark'] {
+    .@{prefix}-card--unsold {
+      background-color: var(--td-bg-color-container);
+      background-color: color-mix(in srgb, var(--cms-card-unsold-border) 18%, var(--td-bg-color-container));
+    }
+
+    .@{prefix}-card--reserved {
+      background-color: var(--td-bg-color-container);
+      background-color: color-mix(in srgb, var(--cms-card-reserved-border) 18%, var(--td-bg-color-container));
+    }
+
+    .@{prefix}-card--sold {
+      background-color: var(--td-bg-color-container);
+      background-color: color-mix(in srgb, var(--cms-card-sold-border) 18%, var(--td-bg-color-container));
+    }
+
+    .@{prefix}-card--buried {
+      background-color: var(--td-bg-color-container);
+      background-color: color-mix(in srgb, var(--cms-card-buried-border) 18%, var(--td-bg-color-container));
+    }
+
+    .@{prefix}-card--expired {
+      background-color: var(--td-bg-color-container);
+      background-color: color-mix(in srgb, var(--cms-card-expired-border) 18%, var(--td-bg-color-container));
+    }
+  }
 }
 
 // 卡片状态胶囊：销售/下葬两枚两端分布，中性灰底 + 语义色文字，亮/暗主题自适应
