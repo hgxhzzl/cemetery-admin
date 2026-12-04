@@ -330,6 +330,7 @@
                 :options="deceasedRelationOptions"
                 @price-blur="changeNumberFocus('price', formBusinessData.realPriceString)"
                 @payer-phone-change="onPayerPhoneChange"
+                @open-operators="handleOpenOperatorSelect"
               />
               <!-- 联系人形态（墓位联系人页）：列表视图展示联系人记录列表（表头“新增”入口，行内修改/删除）；
                    新增/修改视图不展示列表 20260924 新增 -->
@@ -545,6 +546,16 @@
       @back="handleCloseAdminfeeContactsSelect"
     />
     <!-- 付款人联系人选择页结束 20261203 新增 -->
+    <!-- 收款人操作员选择页（销售形态收款人“选择”按钮进入）：选择本系统操作员回填收款人姓名并返回开单表单 20261204 新增 -->
+    <operator-select-view
+      v-if="isOperatorSelectShow"
+      :room="formRoomData"
+      :records="operatorRecords"
+      :form-data="formBusinessData"
+      @select="onSelectOperator"
+      @back="handleCloseOperatorSelect"
+    />
+    <!-- 收款人操作员选择页结束 20261204 新增 -->
     <!-- 删除下葬记录二次确认弹窗（同下葬页，代码独立）20260923 新增 -->
     <t-dialog
       v-model:visible="confirmVisible"
@@ -602,7 +613,10 @@ import {
 } from '@/api/gravePlotBusiness';
 // 管理费收款记录模型：记录列表与修改回填共用 20261203 迁入
 import type { AdminfeeModel } from '@/api/model/adminfeeModel';
+// 收款人选择列表模型（销售形态收款人“选择”回填用）20261204 新增
+import type { OperatorSelectModel } from '@/api/model/operatorModel';
 import type { RoomModel } from '@/api/model/roomModel';
+import { getOperatorSelectList } from '@/api/operator';
 import { getReceiptConfigForPrint } from '@/api/receiptConfig';
 import { getTagList } from '@/api/taginfo';
 import RoomCardList from '@/components/room-card-list/index.vue';
@@ -646,6 +660,8 @@ import CertificateFormView from './components/CertificateFormView.vue';
 import ContactsFormView from './components/ContactsFormView.vue';
 // 联系人选择视图（整块独立视图）拆为页内子组件，选择/返回逻辑仍留本页，子组件纯展示 20261020 P2 #5 拆分
 import ContactsSelectView from './components/ContactsSelectView.vue';
+// 收款人操作员选择视图（与联系人选择视图同款交互）：列表取数/回填/返回留本页，子组件纯展示 20261204 新增
+import OperatorSelectView from './components/OperatorSelectView.vue';
 // 墓位备注形态字段列拆为页内子组件，纯展示：数据经 provide/inject 共享本页 formRemarkData（保存/返回仍留本页）20261020 P2 S2 拆分
 import RemarkFormView from './components/RemarkFormView.vue';
 // 预定形态字段列拆为页内子组件，纯展示：数据经 provide/inject 共享本页 formBusinessData（payer/payerPhone）20261020 P2 S2 拆分
@@ -714,12 +730,15 @@ const isContactsSelectShow = ref(false);
 // 付款人联系人选择页（管理费形态）：与下葬形态联系人选择页为同一视图，但回填目标不同（付款人三字段），
 // 故用独立视图 key 互斥切换，避免与下葬形态的口径混用 20261203 新增
 const isAdminfeeContactsSelectShow = ref(false);
+// 收款人操作员选择页（销售形态）：选择本系统操作员回填收款人姓名，独立视图 key 互斥切换 20261204 新增
+const isOperatorSelectShow = ref(false);
 const { controlPageShow, scheduleControlPageShow } = usePageSwitch({
   list: isListShow,
   detail: isDetailShow,
   createModify: isCreateShow,
   contactsSelect: isContactsSelectShow,
   adminfeeContactsSelect: isAdminfeeContactsSelectShow,
+  operatorSelect: isOperatorSelectShow,
 });
 
 // ==================== 列表：状态与筛选下拉数据 ====================
@@ -1495,7 +1514,8 @@ const contactsColumns: PrimaryTableCol[] = [
   { title: translate('pages.gravePlotBusiness.contacts'), colKey: 'contacts' },
   { title: translate('pages.gravePlotBusiness.contactsPhone'), colKey: 'contactsPhone', width: 140 },
   { title: translate('pages.gravePlotBusiness.contactsIDCard'), colKey: 'contactsIDCard', width: 180 },
-  { title: translate('operate.operation'), colKey: 'op', width: 90 },
+  // 操作列宽 110 + 居中，与下葬/联系人记录列表、选择收款人页的操作列同宽同对齐 20261204 统一
+  { title: translate('operate.operation'), colKey: 'op', width: 110, align: 'center' },
 ];
 
 // 打开联系人选择页：查该墓位活动联系人（自有接口），无记录提示且不跳转（同下葬页）
@@ -1559,6 +1579,38 @@ const onSelectAdminfeeContact = (row: GravePlotBusinessContactsModel) => {
 // 关闭付款人联系人选择页：返回收款表单，不改动已填内容
 const handleCloseAdminfeeContactsSelect = () => {
   contactsRecords.value = [];
+  controlPageShow('createModify');
+};
+
+// ==================== 销售形态：收款人操作员选择（交互同下葬形态联系人选择，回填目标为收款人姓名）20261204 新增 ====================
+// 可选操作员列表（来自 /operator-query/select：本租户未删除、未停用的操作员姓名/电话/职务）
+const operatorRecords = ref<OperatorSelectModel[]>([]);
+
+// 打开收款人选择页：每次现场取列表（操作员增删改后无需刷新页面），无数据提示且不跳转
+const handleOpenOperatorSelect = async () => {
+  try {
+    const { list } = await getOperatorSelectList();
+    if (!list || list.length === 0) {
+      return MessagePlugin.warning(translate('pages.gravePlotBusiness.noOperator'));
+    }
+    operatorRecords.value = list;
+    controlPageShow('operatorSelect');
+  } catch (e) {
+    logError(e);
+    MessagePlugin.error(extractServerError(e) || translate('operate.listLoadFailedPrompt'));
+  }
+};
+
+// 选择操作员：回填收款人姓名（仍可手改），返回开单表单；只改收款人，不动购墓人/电话/身份证号
+const onSelectOperator = (row: OperatorSelectModel) => {
+  formBusinessData.value.payee = row.name ?? '';
+  operatorRecords.value = [];
+  controlPageShow('createModify');
+};
+
+// 关闭收款人选择页：返回开单表单，不改动已填内容
+const handleCloseOperatorSelect = () => {
+  operatorRecords.value = [];
   controlPageShow('createModify');
 };
 

@@ -25,6 +25,18 @@ export interface OperatorModel {
 export interface SelectResult {
   list: Array<SelectModel>;
 }
+
+// 收款人选择列表（墓位业务页销售形态“收款人-选择”）：后端只回姓名/电话/职务三列，不含权限与口令字段 20261204 新增
+export interface ListOperatorSelectResult {
+  list: Array<OperatorSelectModel>;
+}
+
+export interface OperatorSelectModel {
+  idOperator: number;
+  name: string;
+  phone: string;
+  duties: string;
+}
 export interface SelectModel {
   value: number;
   label: string;

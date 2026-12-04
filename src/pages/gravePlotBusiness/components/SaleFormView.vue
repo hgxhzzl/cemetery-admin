@@ -83,14 +83,21 @@
     </t-form-item>
   </t-col>
   <t-col :span="6">
+    <!-- 收款人：可手动输入，也可点右侧“选择”打开本系统操作员列表回填姓名（交互与下葬形态联系人选择同款）；
+         选择列表取数/回填/返回由父页处理，本组件仅上抛 open-operators 20261204 新增 -->
     <t-form-item :label="$t('pages.gravePlotBusiness.payee')" name="payee">
-      <t-input
-        v-model="formBusinessData.payee"
-        :maxcharacter="20"
-        show-limit-number
-        :style="{ width: '312px' }"
-        :placeholder="$t('pages.gravePlotBusiness.payeePlaceholder')"
-      />
+      <div style="display: flex; gap: 8px; align-items: center">
+        <t-input
+          v-model="formBusinessData.payee"
+          class="payee-inline-input"
+          :maxcharacter="20"
+          show-limit-number
+          :placeholder="$t('pages.gravePlotBusiness.payeePlaceholder')"
+        />
+        <t-button theme="default" variant="outline" style="margin-left: auto" @click="$emit('open-operators')">
+          {{ $t('pages.gravePlotBusiness.select') }}
+        </t-button>
+      </div>
     </t-form-item>
   </t-col>
   <!-- 安葬者三字段：销售形态下随开单同步 buried 表（修改时按 idSale 联查回填，无对应 buried 记录则为空）20260923 新增 -->
@@ -189,8 +196,13 @@ import { businessFormDataKey } from '../constants';
 // formMode 由父页传入：保留购墓人/付款人标签三元判定与安葬者子块条件（本组件挂载时恒为 sale，但按原逻辑判定不改口径）20261020 P2 S2 拆分
 defineProps<{ formMode: BusinessFormMode; options: { label: string; value: string }[] }>();
 
-// 实收金额失焦千分位、购墓人电话数字过滤两个字段级处理上抛，父页接回 changeNumberFocus / onPayerPhoneChange 20261020 P2 S2 拆分
-defineEmits<{ (e: 'price-blur'): void; (e: 'payer-phone-change', value: string | number): void }>();
+// 实收金额失焦千分位、购墓人电话数字过滤两个字段级处理上抛，父页接回 changeNumberFocus / onPayerPhoneChange；
+// 收款人“选择”按钮打开操作员选择视图，事件回父页取数/回填 20261020 P2 S2 拆分 20261204 补充 open-operators
+defineEmits<{
+  (e: 'price-blur'): void;
+  (e: 'payer-phone-change', value: string | number): void;
+  (e: 'open-operators'): void;
+}>();
 
 // 业务登记表单数据：由父页 provide 的 Ref（页面持有，提交/校验/票据读同一份），模板自动解包后按字段 v-model 编辑即写回 20261020 P2 S2 拆分
 const formBusinessData = inject(businessFormDataKey)!;

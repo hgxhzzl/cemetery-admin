@@ -1,6 +1,7 @@
 import type {
   ListCountResult,
   ListOperatorResult,
+  ListOperatorSelectResult,
   ListPowerResult,
   OperatorModel,
   SelectResult,
@@ -9,6 +10,7 @@ import { request } from '@/utils/request';
 
 const Api = {
   queryOperator: '/operator-query',
+  queryOperatorSelect: '/operator-query/select',
   deleteOperator: '/operator-delete',
   insertOperator: '/operator-save/insert',
   updateOperator: '/operator-save/update',
@@ -21,6 +23,12 @@ const Api = {
 export function getAllList() {
   return request.get<ListOperatorResult>({
     url: Api.queryOperator,
+  });
+}
+// 收款人选择列表（墓位业务页销售形态）：后端仅回姓名/电话/职务，按“墓位业务”菜单放行 20261204 新增
+export function getOperatorSelectList() {
+  return request.get<ListOperatorSelectResult>({
+    url: Api.queryOperatorSelect,
   });
 }
 // 列表接口
