@@ -45,11 +45,13 @@
             />
           </t-form-item>
 
+          <!-- 单位地址 20261207 字数限制由 40 放宽到 80: TDesign maxcharacter 的配额是「非 ASCII 算 2、ASCII 算 1」,
+               即 80 约等于 40 个汉字(收据上打印的地址长度够用),库列 receipt_config.address 为 varchar(200),无截断风险 -->
           <t-form-item :required-mark="true" :label="$t('pages.receiptConfig.address')" name="address">
             <t-input
               v-model="formData.address"
               :placeholder="$t('pages.receiptConfig.addressPlaceholder')"
-              :maxcharacter="40"
+              :maxcharacter="80"
               :readonly="!canSetting"
               show-limit-number
             />
