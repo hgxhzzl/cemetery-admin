@@ -11,6 +11,8 @@ export interface RoomQueryModel {
   region: string;
   park: string;
   xyNumber: string;
+  // 编号（room.serialNo）：20261207 新增，列插在预定人信息之前并参与关键词查找；未编号墓位为空串
+  serialNo: string;
   buyer: string;
   // 预定信息：预定限期取 room 副本（未预定/已销售时为空），预定人与电话取活动预定记录（销售后记录软删即为空）20261129 新增
   reservationExpireDate: string | null;

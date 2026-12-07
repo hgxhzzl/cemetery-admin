@@ -71,12 +71,20 @@
               name="keyword"
               class="cms-filter-item cms-filter-item-query cms-filter-item-keyword"
             >
-              <t-input
-                v-model="formData.keyword"
-                class="cms-filter-control"
-                :placeholder="t('pages.roomQuery.keywordPlaceholder')"
-                clearable
-              />
+              <!-- 关键词可查字段清单较长（输入框有 420px，placeholder 铺不下会被裁切），
+                   20261207 改为：框内只留短提示，完整清单悬停浮层展示 20261207 新增 -->
+              <t-tooltip
+                :content="t('pages.roomQuery.keywordTip')"
+                placement="top"
+                :overlay-style="KEYWORD_TOOLTIP_STYLE"
+              >
+                <t-input
+                  v-model="formData.keyword"
+                  class="cms-filter-control"
+                  :placeholder="t('pages.roomQuery.keywordPlaceholder')"
+                  clearable
+                />
+              </t-tooltip>
             </t-form-item>
 
             <!-- 预定/销售/下葬/迁出状态多选框：四对已/未复选框（已销售默认勾选）；每个勾选项各自成一组按 room 状态列过滤，
@@ -235,6 +243,13 @@ const CONTACT_TOOLTIP_STYLE: Record<string, string> = {
   whiteSpace: 'normal',
   wordBreak: 'break-all',
 };
+// 关键词可查字段清单的悬停浮层：同样限宽 320px 折行（清单用「 / 」分隔，break-all 会把字段名拆行，
+// 改用按词换行使字段名保持完整）20261207 新增
+const KEYWORD_TOOLTIP_STYLE: Record<string, string> = {
+  maxWidth: '320px',
+  whiteSpace: 'normal',
+  wordBreak: 'normal',
+};
 const charWidth = (char: string) => (char.codePointAt(0)! > 0xff ? 2 : 1);
 
 // 姓名截断：放不下 4 个汉字宽时，末尾逐字让位给省略号（仍占 4 个汉字宽，如“欧阳娜娜娜”→“欧阳娜…”）
@@ -277,7 +292,10 @@ const COLUMNS: PrimaryTableCol<TableRowData>[] = [
   { title: translate('pages.roomQuery.region'), align: 'left', width: 110, colKey: 'region', ellipsis: true },
   { title: translate('pages.roomQuery.park'), align: 'left', width: 200, colKey: 'park', ellipsis: true },
   { title: translate('pages.roomQuery.xyNumber'), width: 130, colKey: 'xyNumber', ellipsis: true },
-  // 预定人信息簇：位于墓位编号之后、销售信息（购墓人等）之前，取墓位活动预定记录；
+  // 编号（room.serialNo）：20261207 新增，插在预定人信息之前；同区内唯一且可空，未编号时为空串，
+  // 不套用姓名/电话的定宽格式，因此与普通文本列一致靠 ellipsis 省略
+  { title: translate('pages.roomQuery.serialNo'), width: 120, colKey: 'serialNo', ellipsis: true },
+  // 预定人信息簇：位于墓位编号、编号之后、销售信息（购墓人等）之前，取墓位活动预定记录；
   // 20261204 与联系人列同口径：姓名定宽 4 个汉字 + 电话（姓名在前，由脚本截断，不需 ellipsis）20261129 新增 20261204 改格式
   { title: translate('pages.roomQuery.reserver'), width: 200, colKey: 'reserver' },
   // 购墓人：20261204 与联系人列同口径，姓名 + 购墓人电话（sale.payerPhone）；姓名超长由脚本省略
@@ -379,7 +397,7 @@ const getQueryParams = (current: number, pageSize: number) => {
     park: formData.value.park,
     startDate,
     endDate,
-    // 关键词：按墓区编号/购墓人/联系人/电话/安葬者/备注拼串包含查找，为空时后端不拼接该条件 20260924 新增 20261003 加备注
+    // 关键词：按墓区编号/编号/购墓人/联系人/电话/安葬者/备注拼串包含查找，为空时后端不拼接该条件 20260924 新增 20261003 加备注 20261207 加编号
     keyword: formData.value.keyword,
     // 预定/销售/下葬/迁出状态多选：8 个布尔全量下发，后端按每个勾选项单独成组再取并集(union all) 20260924 新增 20261012 扩为四对并改为并集
     reserved: formData.value.reserved,
@@ -406,9 +424,10 @@ const handleExport = async () => {
   }
   exporting.value = true;
   try {
-    // 表头与表格列一致：序号/区域/园区/墓位编号/预定人/购墓人/销售金额/销售日期/安葬者/联系人/备注
+    // 表头与表格列一致：序号/区域/园区/墓位编号/编号/预定人/购墓人/销售金额/销售日期/安葬者/联系人/备注
     // 20260924 修改 20260926 修改 20261003 加备注 20261011 加销售金额 20261129 加预定人,
-    // 20261204 预定人与购墓人改为与联系人同口径（姓名按 4 个汉字宽补齐 + 电话）
+    // 20261204 预定人与购墓人改为与联系人同口径（姓名按 4 个汉字宽补齐 + 电话）,
+    // 20261207 位置后加编号列（与列表同序，否则 CSV 列头会错位）
     await exportCsv<RoomQueryModel>({
       fileName: '墓位信息查询',
       headers: [
@@ -416,6 +435,7 @@ const handleExport = async () => {
         translate('pages.roomQuery.region'),
         translate('pages.roomQuery.park'),
         translate('pages.roomQuery.xyNumber'),
+        translate('pages.roomQuery.serialNo'),
         translate('pages.roomQuery.reserver'),
         translate('pages.roomQuery.buyer'),
         translate('pages.roomQuery.realPrice'),
@@ -431,6 +451,7 @@ const handleExport = async () => {
         row.region,
         row.park,
         row.xyNumber,
+        row.serialNo,
         formatNamePhoneText(row.liaison, row.liaisonPhone),
         formatNamePhoneText(row.buyer, row.payerPhone),
         row.realPrice,
