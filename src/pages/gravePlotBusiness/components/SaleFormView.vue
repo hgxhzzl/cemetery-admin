@@ -114,7 +114,9 @@
       </t-form-item>
     </t-col>
     <!-- 死亡日期（库列 buried.deathDate）：销售形态随开单同步 buried 表，位置在下葬日期左侧，非必填、不加星
-         （未选时提交空串，后端归一为 null）20261011 新增 20261017 改为必填 20261129 销售形态改回非必填 -->
+         （未选时提交空串，后端归一为 null）20261011 新增 20261017 改为必填 20261129 销售形态改回非必填
+         20261207 补 clearable：与下葬日期一致可取消——新增时选错可清空重选，修改时清空即抹掉该列（后端写 null；
+         死亡日期不参与管理费期限链与墓位下葬态计算，清空无联动副作用） -->
     <t-col :span="6">
       <t-form-item :label="$t('pages.gravePlotBusiness.deathDate')" name="deathDate">
         <t-date-picker
@@ -123,10 +125,14 @@
           theme="primary"
           mode="date"
           separator="/"
+          clearable
           :placeholder="$t('pages.gravePlotBusiness.deathDatePlaceholder')"
         />
       </t-form-item>
     </t-col>
+    <!-- 下葬日期（库列 buried.burialDate）：销售形态非必填且可取消（clearable）——新增时选错可清空重选，
+         修改时清空即撤销该销售单联动的下葬日期（清空回传空串，后端归一 NULL 并同步回置墓位“已下葬”态与管理期限；
+         该墓位已有管理费收款记录时后端会拒绝取消并提示先删收款）20261207 新增 -->
     <t-col :span="6">
       <t-form-item :label="$t('pages.gravePlotBusiness.burialDate')" name="burialDate">
         <t-date-picker
@@ -135,6 +141,7 @@
           theme="primary"
           mode="date"
           separator="/"
+          clearable
           :placeholder="$t('pages.gravePlotBusiness.burialDatePlaceholder')"
         />
       </t-form-item>
