@@ -23,6 +23,9 @@ export const FUNCTION_LABELS: Record<string, string> = {
   park: '园区设置',
   receiptConfig: '收据配制',
   cardColor: '卡片颜色',
+  // 短信类两个菜单：功能键=菜单名，动作 send/setting 与后端 permissionTemplate 同口径 20261213 新增
+  feeNotice: '欠费短信提醒',
+  smsConfig: '短信提醒设置',
 };
 
 // 动作中文标签(配置页矩阵列头);setting 用于选择设置/园区设置/收据配制/卡片颜色的整体保存动作(按钮“设置提交”)20261023 调整,
@@ -32,6 +35,8 @@ export const ACTION_LABELS: Record<string, string> = {
   delete: '删除',
   power: '授权',
   setting: '设置提交',
+  // 欠费短信提醒的批量发送动作 20261213 新增,
+  send: '发送提醒',
 };
 
 // menu.powerConfig 功能模板:{ 功能名: [动作...] };json 列可能回对象或字符串,

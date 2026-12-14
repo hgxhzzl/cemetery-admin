@@ -305,9 +305,10 @@ function normalizeMenuRoutes(routeList: RouteItem[]): RouteItem[] {
 // 注：20261021 三轮下线三个登记页目录（sale/buried/contacts，由 gravePlotBusiness 承接），20261023 下线预定页目录（reserve，同样由 gravePlotBusiness 承接），
 // 20261203 下线管理费收款页目录（adminfee，新增/修改/删除入口已迁入 gravePlotBusiness 的「管理期」入口，取数仍走 adminfeeQuery 查询页与 adminfee-query 接口），均已同步从下方白名单移除；
 // 菜单驱动路由只从本表取组件，存量库未执行下线 SQL 时会回落成空白页，因此发布前须先跑 README 的迁移 SQL。
+// 20261213 新增 feeNotice(欠费短信提醒)、smsConfig(短信提醒设置)两个菜单页目录。
 const dynamicViewsModules: Record<string, () => Promise<Recordable>> = {
   ...import.meta.glob<Recordable>(
-    '../../pages/{account,adminfeeQuery,buriedQuery,cardColor,contactsQuery,contract,gravePlotBusiness,home,login,managementPeriod,operator,park,receiptConfig,room,roomQuery,saleQuery,taginfo,transferOut,transferOutQuery}/**/*.vue',
+    '../../pages/{account,adminfeeQuery,buriedQuery,cardColor,contactsQuery,contract,feeNotice,gravePlotBusiness,home,login,managementPeriod,operator,park,receiptConfig,room,roomQuery,saleQuery,smsConfig,taginfo,transferOut,transferOutQuery}/**/*.vue',
   ),
 };
 

@@ -1,0 +1,106 @@
+// ============================================================
+// 短信提醒设置页样式（20261213 新增）：
+// 多段配置分区共用一张白底卡片，提交行沿用标准版 .cms-form-submit
+// ============================================================
+@import '../../style/business/index.less';
+
+.sms-config-page {
+  // ==================== 通道状态条 ====================
+  .sms-status-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--td-comp-margin-s);
+    padding: var(--td-comp-paddingTB-s) var(--td-comp-paddingLR-l);
+    margin-bottom: var(--td-comp-margin-m);
+    background-color: var(--td-bg-color-container);
+    border-radius: var(--td-radius-medium);
+  }
+
+  .sms-status-missing {
+    color: var(--td-text-color-secondary);
+    font-size: 14px;
+  }
+
+  // ==================== 表单容器（多段共用一张卡片） ====================
+  .base-form {
+    background-color: var(--td-bg-color-container);
+    border-radius: var(--td-radius-medium) var(--td-radius-medium) 0 0;
+    overflow: hidden;
+  }
+
+  .form-basic-container {
+    display: flex;
+    justify-content: center;
+    padding: var(--td-comp-paddingTB-l) var(--td-comp-paddingLR-xxl);
+
+    .form-basic-item {
+      width: 676px;
+    }
+
+    .form-basic-container-title {
+      font: var(--td-font-title-large);
+      font-weight: 400;
+      color: var(--td-text-color-primary);
+      margin-bottom: var(--td-comp-margin-l);
+    }
+  }
+
+  :deep(.t-form__item) {
+    margin-bottom: var(--td-comp-margin-m);
+  }
+
+  // ==================== 行内提示与只读说明 ====================
+  .sms-inline-row {
+    display: flex;
+    align-items: center;
+  }
+
+  .sms-field-hint {
+    margin-left: var(--td-comp-margin-s);
+    color: var(--td-text-color-placeholder);
+    font-size: 14px;
+    line-height: 22px;
+  }
+
+  // 表单项下方的补充说明：负外边距贴合上方控件，避免出现一大段空白
+  .sms-field-tip {
+    margin: calc(var(--td-comp-margin-m) * -1 + 4px) 0 var(--td-comp-margin-m) 0;
+    color: var(--td-text-color-placeholder);
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  // 回执地址行：输入框占满剩余宽度，右侧复制/重置按钮定宽
+  .sms-report-row {
+    display: flex;
+    align-items: center;
+    gap: var(--td-comp-margin-s);
+    width: 100%;
+
+    > :first-child {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+  }
+
+  .sms-test-row {
+    display: flex;
+    align-items: center;
+  }
+
+  .sms-fixed-note {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0 var(--td-comp-paddingLR-xxl) var(--td-comp-margin-m);
+    color: var(--td-text-color-placeholder);
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  // ==================== 提交行 ====================
+  .form-submit-container {
+    .cms-form-submit();
+  }
+}

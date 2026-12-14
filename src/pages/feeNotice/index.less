@@ -1,0 +1,95 @@
+// ============================================================
+// 欠费短信提醒页样式（20261213 新增）：
+// 顶部通道状态 + 统计卡 + 待发名单表，公共结构引自业务公共样式库
+// ============================================================
+@import '../../style/business/index.less';
+
+// 表格最小宽度与列宽总和(1378px)一致：容器不足时横向滚动而非压缩截断
+.cms-query-table-min-width(1380px);
+
+// ==================== 通道状态条 ====================
+.fee-notice-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--td-comp-margin-s);
+  margin-bottom: var(--td-comp-margin-m);
+}
+
+.fee-notice-status-missing {
+  color: var(--td-text-color-secondary);
+  font-size: 14px;
+}
+
+// 发送时段说明靠右，不与标签挤在一起
+.fee-notice-status-window {
+  margin-left: auto;
+  color: var(--td-text-color-placeholder);
+  font-size: 14px;
+}
+
+// ==================== 顶部统计 ====================
+.fee-notice-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--td-comp-margin-xxl);
+  padding: var(--td-comp-paddingTB-s) var(--td-comp-paddingLR-l);
+  margin-bottom: var(--td-comp-margin-l);
+  background-color: var(--td-bg-color-secondarycontainer);
+  border-radius: var(--td-radius-medium);
+}
+
+.fee-notice-summary-item {
+  display: flex;
+  align-items: baseline;
+  column-gap: 6px;
+}
+
+.fee-notice-summary-value {
+  font: var(--td-font-title-large);
+  font-weight: 600;
+  color: var(--td-text-color-primary);
+}
+
+// 统计口径配色：待提醒蓝、已提交浅蓝、已送达绿、未送达/被拒红、无号码灰
+.fee-notice-summary-value-pending {
+  color: var(--td-brand-color);
+}
+
+.fee-notice-summary-value-sent {
+  color: var(--td-text-color-primary);
+}
+
+.fee-notice-summary-value-delivered {
+  color: var(--td-success-color);
+}
+
+.fee-notice-summary-value-undelivered,
+.fee-notice-summary-value-rejected {
+  color: var(--td-error-color);
+}
+
+.fee-notice-summary-value-without {
+  color: var(--td-text-color-placeholder);
+}
+
+.fee-notice-summary-label {
+  color: var(--td-text-color-secondary);
+  font-size: 14px;
+}
+
+// ==================== 筛选行 ====================
+// 「只看未提醒」开关：不参与弹性收缩，避开与行尾查询/发送按钮挤压
+.fee-notice-only-unnotified {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding-left: 8px;
+}
+
+// 手机号不合法置灰：这类行本来就不可勾选，视觉上与“可发”区分开
+.fee-notice-phone-invalid {
+  color: var(--td-text-color-placeholder);
+}
