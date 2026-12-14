@@ -10,6 +10,10 @@
         <t-tag v-if="!summary.reportReady && !summary.dryRun" theme="warning" variant="light">
           {{ t('pages.feeNotice.reportNotReady') }}
         </t-tag>
+        <!-- 只配了「到期前」模板时，逾期轮次单独提示并置灰对应筛选项 20261214 新增 -->
+        <t-tag v-if="!summary.afterReady && !summary.dryRun" theme="warning" variant="light">
+          {{ t('pages.feeNotice.afterTemplateMissing') }}
+        </t-tag>
         <span v-if="missingText" class="fee-notice-status-missing">
           {{ t('pages.feeNotice.statusMissing') }}：{{ missingText }}
         </span>
@@ -194,6 +198,9 @@ const EMPTY_SUMMARY: FeeNoticeSummaryModel = {
   withoutPhone: 0,
   totalCount: 0,
   channelReady: false,
+  // 两个轮次的就绪标志先置 true：首屏未拉到统计前不应把筛选项置灰，真实状态拉回后覆盖
+  beforeReady: true,
+  afterReady: true,
   reportReady: false,
   dryRun: false,
   missing: [],
@@ -258,10 +265,15 @@ const formData = ref<FormData>({
   onlyUnnotified: false,
 });
 
+// 提醒范围：缺哪条模板就只置灰哪个轮次（「全部待办」含两个轮次，任一未就绪即置灰）20261214 调整
 const windowOptions = computed(() => [
-  { value: 'before30', label: t('pages.feeNotice.windowBefore30') },
-  { value: 'after30', label: t('pages.feeNotice.windowAfter30') },
-  { value: 'all', label: t('pages.feeNotice.windowAll') },
+  { value: 'before30', label: t('pages.feeNotice.windowBefore30'), disabled: !summary.value.beforeReady },
+  { value: 'after30', label: t('pages.feeNotice.windowAfter30'), disabled: !summary.value.afterReady },
+  {
+    value: 'all',
+    label: t('pages.feeNotice.windowAll'),
+    disabled: !summary.value.beforeReady || !summary.value.afterReady,
+  },
 ]);
 
 // ==================== 列表：列定义与无限滚动 ====================

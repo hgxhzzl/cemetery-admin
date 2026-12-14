@@ -7,6 +7,10 @@
       <t-tag v-if="!conf.reportReady && !conf.dryRun" theme="warning" variant="light">
         {{ t('pages.smsConfig.statusReportMissing') }}
       </t-tag>
+      <!-- 到期后模板单独报备：只配了到期前也能开通，仅逾期轮次暂不可用 20261214 新增 -->
+      <t-tag v-if="!conf.afterReady && !conf.dryRun" theme="warning" variant="light">
+        {{ t('pages.smsConfig.statusAfterTemplateMissing') }}
+      </t-tag>
       <span v-if="missingText" class="sms-status-missing">
         {{ t('pages.smsConfig.statusMissing') }}：{{ missingText }}
       </span>
@@ -106,7 +110,11 @@
             />
           </t-form-item>
 
-          <t-form-item :label="t('pages.smsConfig.templateAfter')" name="templateAfter">
+          <t-form-item
+            :label="t('pages.smsConfig.templateAfter')"
+            name="templateAfter"
+            :help="t('pages.smsConfig.templateAfterHint')"
+          >
             <t-input
               v-model="formData.templateAfter"
               :placeholder="t('pages.smsConfig.templatePlaceholder')"
@@ -371,6 +379,9 @@ const conf = ref<SmsConfigModel>({
   reportToken: '',
   reportUrl: '',
   channelReady: false,
+  // 按轮次就绪（20261214 新增）：缺「到期后」模板不影响到期前开通
+  beforeReady: false,
+  afterReady: false,
   reportReady: false,
   dryRun: false,
   missing: [],

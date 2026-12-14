@@ -63,6 +63,9 @@ export interface FeeNoticeSummaryModel {
   totalCount: number;
   // 通道状态：channelReady=false 时前端发送按钮置灰并提示缺项，绝不假装可用
   channelReady: boolean;
+  // 按轮次就绪（20261214 新增）：缺「到期后」模板时只置灰逾期轮次的筛选，不影响到期前
+  beforeReady: boolean;
+  afterReady: boolean;
   reportReady: boolean;
   dryRun: boolean;
   missing: string[];

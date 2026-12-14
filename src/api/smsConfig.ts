@@ -35,6 +35,9 @@ export interface SmsConfigModel {
   reportUrl: string;
   // 派生项：channelReady=演练模式或必填项齐全；reportReady=非演练且通道就绪且有 Token
   channelReady: boolean;
+  // 按轮次就绪（20261214 新增）：两条模板各自判断，缺「到期后」模板不再拦住「到期前」开通
+  beforeReady: boolean;
+  afterReady: boolean;
   reportReady: boolean;
   dryRun: boolean;
   // 缺项字段名（enabled/accessKeyId/... 英文键），页面按缺项提示
