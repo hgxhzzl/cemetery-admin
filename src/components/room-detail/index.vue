@@ -228,8 +228,9 @@ const displayKey = (key: string | null | undefined): string => {
   return translate(String(key));
 };
 
-// 墓位信息字段：区域/园区/位置/墓位类型/规格/安葬者/单价/管理费结束日期/销售状态/下葬状态/编号/备注，
+// 墓位信息字段：区域/园区/位置/墓位类型/规格/安葬者/单价/销售状态/下葬状态/编号/管理开始日期/管理结束日期/备注，
 // 15 个页面详情统一展示（不含修复状态）；排号/序号/预定状态/迁出状态均不再展示、编号（room.serialNo）与备注（room.remark）统一展示 20261003 统一为默认,
+// 管理起止日期不再紧跟单价，下移到备注之前统一靠卡尾 20261212 调整,
 const detailData = computed<{ name: string; value: string }[]>(() => {
   const { room } = props;
   if (!room) return [];
@@ -242,17 +243,21 @@ const detailData = computed<{ name: string; value: string }[]>(() => {
     { name: translate('pages.room.roomType'), value: displayKey(room.roomType) },
     { name: translate('pages.room.specs'), value: display(room.specs) },
     // 购墓人不再展示：销售信息卡片已有购墓人字段（原标“付款人”），避免重复 20260917 移除；安葬者保留 20260912 新增
+    { name: translate('pages.room.startDate'), value: display(formatDate(room.startDate)) },
+
+    { name: translate('pages.room.remark'), value: display(room.remark) },
+    // 预定状态不再展示（与销售/下葬状态语义重叠）20261003 统一
     { name: translate('pages.room.deceased'), value: display(room.deceased) },
     { name: translate('pages.room.price'), value: display(formatPrice(room.price)) },
-    // 管理期限（原标题「管理费结束日期」，后端仍取 room.endDate）：由后端在下葬/收款事务中维护，详情统一展示并格式化为 YYYY-MM-DD 20260912 新增 20261018 改标题
-    { name: translate('pages.room.endDate'), value: display(formatDate(room.endDate)) },
-    // 预定状态不再展示（与销售/下葬状态语义重叠）20261003 统一
     { name: translate('pages.room.saleStatus'), value: displayKey(room.saleStatus) },
     { name: translate('pages.room.intoStatus'), value: displayKey(room.intoStatus) },
     // 编号（room.serialNo）：原迁出状态位置，15 页详情统一展示 20261003 统一；迁出状态不再展示
     { name: translate('pages.room.serialNo'), value: display(room.serialNo) },
+    // 管理起止日期（紧跟编号、备注之前）：两者均由后端在下葬/收款/管理期事务中维护，
+    // 开始日期权威值=最早下葬日期，结束日期=收款链顺延后的链尾；均格式化为 YYYY-MM-DD 20261212 新增并调整位置,
+
+    { name: translate('pages.room.endDate'), value: display(formatDate(room.endDate)) },
     // 备注（room.remark）：详情末尾统一展示 20261003 统一
-    { name: translate('pages.room.remark'), value: display(room.remark) },
   ];
 });
 

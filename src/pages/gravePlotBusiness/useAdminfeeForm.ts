@@ -1,7 +1,9 @@
 // 管理费形态（墓位管理期，数据表 adminfee）视图逻辑：自原独立「收管理费」页迁入墓位业务页（20261203 入口迁移）
 // 交互参照联系人形态（useContactsForm）：三视图 list/add/modify，记录列表在列表视图内以表格展示（表头“新增”、行内修改/删除），
 // 墓位信息、卡片刷新、视图态由 deps 注入保持单向数据流；写操作统一走 gravePlotBusiness 自有接口 type=adminfee。
-// 后端在收款事务内按费用链（首次下葬为锚点）重排该墓位全部收款起止日期并同步 room.startDate/endDate，前端起止日期仅作展示预览。
+// 后端在收款事务内按费用链（链首自 20261213 为墓位管理开始日期 room.startDate 优先，尚未定锚才回落销售日期 → 最早下葬日）
+// 重排该墓位全部收款起止日期并只同步 room.endDate（链尾）：room.startDate 仅由销售新建/管理期修改写入，下葬增删改完全不碰链，
+// 前端起止日期仅作展示预览。
 // ============================================================
 import dayjs from 'dayjs';
 import { MessagePlugin } from 'tdesign-vue-next';
@@ -41,7 +43,7 @@ export const useAdminfeeForm = (deps: {
   adminfeeEditMode: Ref<AdminfeeEditMode>;
   // 卡片列表刷新（提交/删除成功后刷新墓位卡片，管理期与状态外框随之更新）
   getRoomData: () => Promise<unknown>;
-  // 卡片刷新后回填本页管理期起止日期（可选）：后端在收款/删除事务内重排费用链并回写 room 起止日期，
+  // 卡片刷新后回填本页管理期起止日期（可选）：后端在收款/收款删除事务内重排费用链并回写 room.endDate（不再写 startDate），
   // 不回填会让同一形态内的下一次“新增”仍以进入时的旧到期日作为起始日 20261203 补充
   syncRoomPeriod?: () => void;
 }) => {
@@ -132,8 +134,8 @@ export const useAdminfeeForm = (deps: {
 
   // 表头“新增”：清空收款表单并进入新增视图，保持当前墓位；
   // 开始/结束日期初始值取“墓位信息-结束日期”（上一次管理期到期日，续费从该日接续），两框初始相等；
-  // room.endDate 为空时回退 room.startDate（后端在下葬事务中同样以首次下葬日期初始化两者），
-  // 后端收款事务仍以 min(burialDate) 锚定整链重排，本值仅作展示预览 20261203 规则沿用
+  // room.endDate 为空时回退 room.startDate（销售提交即按销售日期写入两者，20261212 改锚），
+  // 后端收款事务仍以解析出的链首（20261213 起为 room.startDate 优先）锚定整链重排，本值仅作展示预览 20261203 规则沿用 20261213 改锚
   const handleClickAdminfeeAdd = () => {
     resetAdminfeeForm(formRoomData.value.idRoom);
     formAdminfeeData.value.startDate =
@@ -174,8 +176,10 @@ export const useAdminfeeForm = (deps: {
     if (!termYears || Number(termYears) <= 0) {
       return MessagePlugin.warning(translate('pages.adminfee.termYearsPlaceholder'));
     }
+    // 开始日期取不到即该墓位还没有任何链首来源（管理期未定锚、无销售、无下葬）：后端会退到无锚分支直写，
+    // 起止全靠人工值，故在前端拦住空值提交（文案原为“无下葬记录不可收款”，20261212 改锚后不再成立）
     if (!startDate) {
-      return MessagePlugin.warning(translate('pages.adminfee.noBurialPrompt'));
+      return MessagePlugin.warning(translate('pages.adminfee.noStartDatePrompt'));
     }
     const payload = {
       idRoom,
@@ -209,7 +213,7 @@ export const useAdminfeeForm = (deps: {
       }
     } catch (e) {
       logError(e);
-      // 优先回显后端具体拒绝原因（如“该墓位尚无下葬记录”），无则回退通用失败文案
+      // 优先回显后端具体拒绝原因（如缴费年限非法、记录归属不符），无则回退通用失败文案
       MessagePlugin.error(
         extractServerError(e) ||
           (idAdminfee === 0 ? translate('operate.createdFailedPrompt') : translate('operate.modifyFailedPrompt')),

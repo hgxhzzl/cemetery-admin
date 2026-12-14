@@ -37,8 +37,9 @@
   <t-col :span="6">
     <span>{{ $t('pages.room.intoStatus') }} : {{ t(roomData.intoStatus) }}</span>
   </t-col>
-  <!-- 管理费形态：展示管理费起止日期（room 库列，由后端在下葬/收款事务中维护，仅展示不录入，
-       自原收管理费页 AdminfeeRoomInfoBlock 并入本组件，口径同）20261203 新增 -->
+  <!-- 管理费形态：展示管理费起止日期（room 库列）：开始日期只由销售新建/管理期修改两个入口写入，
+       收款的增删改以本开始日期为链首顺延重排并回写结束日期（20261213），下葬的增删改完全不碰起止（见 cemetery-api README 20261212），
+       仅展示不录入，自原收管理费页 AdminfeeRoomInfoBlock 并入本组件，口径同）20261203 新增 20261212 改锚 -->
   <t-col v-if="formMode === 'adminfee'" :span="6">
     <span>{{ $t('pages.adminfee.startDate') }} : {{ formatDate(roomData.startDate) }}</span>
   </t-col>

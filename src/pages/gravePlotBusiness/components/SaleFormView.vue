@@ -1,5 +1,5 @@
 <template>
-  <!-- 销售形态业务登记字段网格（编号/实收金额/购墓人/购墓人电话/购墓人身份证号/收款人 + 安葬者四字段/逝者关系/备注）：
+  <!-- 销售形态业务登记字段网格（编号/实收金额/购墓人/购墓人电话/购墓人身份证号/收款人/销售日期 + 安葬者四字段/逝者关系/备注）：
        从 gravePlotBusiness/index.vue 拆出的子视图（20261020 P2 S2 巨石拆分第三批）。本组件仅渲染字段列（多个 t-col 片段，
        直挂父页共享 t-row），数据经 inject 共享页面 formBusinessData（Ref 在模板自动解包，编辑即写回同一对象，
        提交/校验/票据仍读页面同一份数据，逻辑一字未改）；formMode 由父页传入以保留购墓人/付款人标签三元判定与安葬者子块条件；
@@ -100,6 +100,24 @@
       </div>
     </t-form-item>
   </t-col>
+  <!-- 销售日期（字段/库列仍为 sale.createDate，仅表单标题按业务口径叫销售日期）：销售形态可人工录入，
+       新建时由父页默认当天、修改时回填记录原值，均可改但不可清空（不给 clearable，提交前由父页校验非空）；
+       该字段同时决定销售日期统计口径、票据编号 yyyymm 前缀；作为管理期限链首仅对新建生效（20261212 改锚：
+       新建提交即按本日重排 room 与 adminfee 起止；20261213 起后续收款改以写入的 room.startDate 为链首）；
+       修改提交只写 sale.createDate，不再重置 room 起止，
+       以免冲掉「管理期修改」页录入的人工值 20261212 新增 -->
+  <t-col v-if="formMode === 'sale'" :span="6">
+    <t-form-item :required-mark="true" :label="$t('pages.gravePlotBusiness.createDate')" name="createDate">
+      <t-date-picker
+        v-model="formBusinessData.createDate"
+        :style="{ width: '312px' }"
+        theme="primary"
+        mode="date"
+        separator="/"
+        :placeholder="$t('pages.gravePlotBusiness.createDatePlaceholder')"
+      />
+    </t-form-item>
+  </t-col>
   <!-- 安葬者三字段：销售形态下随开单同步 buried 表（修改时按 idSale 联查回填，无对应 buried 记录则为空）20260923 新增 -->
   <template v-if="formMode === 'sale'">
     <t-col :span="6">
@@ -131,8 +149,8 @@
       </t-form-item>
     </t-col>
     <!-- 下葬日期（库列 buried.burialDate）：销售形态非必填且可取消（clearable）——新增时选错可清空重选，
-         修改时清空即撤销该销售单联动的下葬日期（清空回传空串，后端归一 NULL 并同步回置墓位“已下葬”态与管理期限；
-         该墓位已有管理费收款记录时后端会拒绝取消并提示先删收款）20261207 新增 -->
+         修改时清空即撤销该销售单联动的下葬日期（清空回传空串，后端归一 NULL 并同步回置墓位“已下葬”态）；
+         20261212 改锚：链首改为销售日期，本字段不再影响管理期限起止（同日再收紧：下葬登记已完全退出费用链），原“该墓位已有收款记录时后端拒绝取消”的护栏也随之拆除 20261207 新增 -->
     <t-col :span="6">
       <t-form-item :label="$t('pages.gravePlotBusiness.burialDate')" name="burialDate">
         <t-date-picker

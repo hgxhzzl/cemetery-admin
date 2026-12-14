@@ -17,7 +17,16 @@
   width: 120px;
 }
 
-// ==================== 新建/修改：管理期限修改表单（紧凑版：与销售页开单表单一致） ====================
+// 「开始日期为空」筛选开关：不参与弹性收缩也不换行，避开与行尾查询/导出按钮挤压 20261213 新增
+.cms-management-filter-empty-toggle {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding-left: 8px;
+}
+
+// ==================== 新建/修改：管理期修改表单（紧凑版：与销售页开单表单一致） ====================
 .form-basic-container {
   .cms-form-basic-compact();
 }

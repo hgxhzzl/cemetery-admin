@@ -712,9 +712,10 @@ useTabCacheName('GravePlotBusiness');
 type FilterFormData = typeof FIND_DATA;
 type RoomFormData = typeof INITIAL_ROOM_DATA;
 type BusinessFormData = typeof INITIAL_BUSINESS_DATA;
-// 提交数据排除实收金额字符串与创建日期：金额由数值字段提交，创建日期由后端审计自动写入；
+// 提交数据排除实收金额字符串：金额由数值字段提交。销售日期（字段 createDate）改为随单提交（销售页可人工录入，
+// 未填时后端回退为服务端审计时间，其余形态后端一律剔除该列）20261212 修改；
 // type 标识业务形态决定后端落哪张数据表（sale/reserve/默认 graveplotbusiness）20260923 修改
-type BusinessSubmitData = Omit<BusinessFormData, 'realPriceString' | 'createDate'> & {
+type BusinessSubmitData = Omit<BusinessFormData, 'realPriceString'> & {
   realPrice: number;
   type?: GravePlotBusinessFormType;
 };
@@ -1003,7 +1004,7 @@ const contactsBusinessColumns: PrimaryTableCol[] = [
 // 管理费形态三视图：list=列表视图（墓位信息+收款记录列表）、add=新增收款（空表单）、
 // modify=修改收款（数据带入）；点表头“新增”/行内“修改”进入，提交/取消/返回回列表视图
 const adminfeeEditMode = ref<AdminfeeEditMode>('list');
-// 收款保存/删除成功后按刷新后的卡片行回填本页管理期起止日期：后端在事务内按费用链重排并把链尾回写 room.startDate/endDate，
+// 收款保存/删除成功后按刷新后的卡片行回填本页管理期起止日期：后端在事务内按费用链重排并把链尾回写 room.endDate（room.startDate 不再被收款变动覆盖），
 // getRoomData 刷新后的卡片行即最新值；不回填会让同一形态内的下一次“新增”仍以进入时的旧到期日作为起始日，
 // 预览与库值不一致（后端仍会重排纠正，但展示错误）20261203 补充
 const syncFormRoomPeriod = () => {
@@ -1064,7 +1065,7 @@ const adminfeeColumns: PrimaryTableCol[] = [
 ];
 
 // 点击卡片管理期标题：进入管理费形态列表视图（墓位信息取自卡片行全量字段，免二次请求），
-// 并拉取该墓位全部收款记录；未下葬的墓位入口已在卡片层置灰（无收款锚点）20261203 迁入
+// 并拉取该墓位全部收款记录；入口不再按下葬状态置灰（20261212 改锚：链首为销售日期优先，未下葬同样可收款）20261203 迁入
 const handleClickAdminfee = async (row: GravePlotBusinessRoomRow) => {
   formMode.value = 'adminfee';
   adminfeeEditMode.value = 'list';
@@ -1178,9 +1179,6 @@ const handleClickRemark = (row: GravePlotBusinessRoomRow) => {
   controlPageShow('createModify');
 };
 
-// 下葬状态：未下葬（管理费收款锚定首次下葬，未下葬墓位的管理期入口置灰不可点）20261203 新增
-const INTO_INCOMPLET = 'statusType.intoStatusEnum.incomplet';
-
 // ==================== 卡片列表（RoomCardList 子组件）差异配置 ====================
 // S2 并入通用 RoomCardList：本页信息行标题中购墓人/下葬者/联系人/备注为可点击链接（labelAction），
 // 上抛 action 回本页 onCardAction 分发到既有 handleClickXxx（处理逻辑一字未改）；预定期/管理期为可点击入口；
@@ -1221,14 +1219,14 @@ const cardMetaFields: RoomCardMetaField[] = [
     labelDisabled: (row: RoomModel) => isSold(row.saleStatus),
   },
   // 管理期：点击进入管理费形态（收款记录新增/修改/删除，原独立收管理费页入口已迁入本页）20261203 调整；
-  // 收款锚定下葬记录：未下葬墓位置灰（无锚点），无任何管理费动作同样置灰
+  // 20261212 改锚：链首由下葬日期改为销售日期优先，收款不再依赖下葬事实，故不再按 intoStatus 置灰入口；
+  // 无任何管理费动作时仍置灰
   {
     labelKey: 'pages.adminfee.period',
     field: 'endDate',
     format: 'date',
     labelAction: 'adminfee',
-    labelDisabled: (row: RoomModel) =>
-      row.intoStatus === INTO_INCOMPLET || !canEnterGraveFeature('adminfee', ['create', 'modify', 'delete']),
+    labelDisabled: () => !canEnterGraveFeature('adminfee', ['create', 'modify', 'delete']),
   },
   {
     labelKey: 'pages.gravePlotBusiness.remark',
@@ -1320,6 +1318,8 @@ const enterBusinessForm = async (row: GravePlotBusinessRoomRow) => {
   if (formMode.value === 'sale' && formBusinessData.value.idBusiness === 0) {
     // 新建销售收款人默认当前登录人姓名（仍可手改）；修改已有销售(idBusiness!==0)保留记录原值不覆盖 20261017 新增
     formBusinessData.value.payee = String(userStore.userName ?? '');
+    // 新建销售的销售日期（字段 createDate）默认当天（仍可手改/清空）；修改已有销售由 fillBusinessForm 回填记录原值 20261212 新增
+    formBusinessData.value.createDate = dayjs().format('YYYY-MM-DD');
     await prefillSaleSerialNo(String(row.region ?? ''));
     // 预定转销售：活动预定（已预定且预定限期未过）的墓位，购墓人/购墓人电话默认取活动预定记录的
     // 联系人/电话（reserve.liaison/liaisonPhone，即卡片预定人），仍可手改；未预定或已过期不预填 20261130 新增,
@@ -1370,8 +1370,9 @@ const fillBusinessForm = async (idRoom: number, type?: GravePlotBusinessFormType
       contacts: record.contacts ?? '',
       contactsphone: record.contactsphone ?? '',
       contactsIDCard: record.contactsIDCard ?? '',
-      // 创建日期回填：票据编号取 yyyymm 前缀 20260922 新增
-      createDate: record.createDate ?? '',
+      // 销售日期（字段 createDate，库列同为 datetime）：票据编号取 yyyymm 前缀 20260922 新增,
+      // 销售页开放该字段录入后需给日期控件供值，与死亡/下葬日期一致经 formatDate 归一为 yyyy-MM-dd 20261212 修改
+      createDate: formatDate(record.createDate ?? ''),
     };
   } catch (e) {
     logError(e);
@@ -1860,6 +1861,8 @@ const submitCore = async () => {
     contacts,
     contactsphone,
     contactsIDCard,
+    // 销售日期（字段 createDate）：销售形态可人工录入并随单提交（其余形态后端忽略）20261212 新增
+    createDate,
   } = formBusinessData.value;
 
   // 管理费形态新增/修改视图：确认按钮保存收款记录（adminfee 表，校验与读写/票据见 useAdminfeeForm），
@@ -1982,6 +1985,10 @@ const submitCore = async () => {
     if (!/^\d{17}[\dx]$/i.test(payerIDCard.trim())) {
       return MessagePlugin.warning(translate('pages.gravePlotBusiness.buyerIDCardLengthPlaceholder'));
     }
+    // 销售日期必填（控件不给清空、新建默认当天）：历史无值记录回填为空时必须补选后才能提交 20261212 新增
+    if (createDate === undefined || String(createDate).trim() === '') {
+      return MessagePlugin.warning(translate('pages.gravePlotBusiness.createDateRequiredPlaceholder'));
+    }
     if (deceased === undefined || deceased.trim() === '') {
       return MessagePlugin.warning(translate('pages.gravePlotBusiness.deceasedRequiredPlaceholder'));
     }
@@ -2002,6 +2009,8 @@ const submitCore = async () => {
     // 收款人与编号随开单提交保存 20260918 新增,
     payee: payee.trim(),
     serialNo: serialNo.trim(),
+    // 销售日期（字段 createDate）：销售形态提交人工录入值（新建默认当天），未选时传空串由后端回退服务端当前时间 20261212 新增,
+    createDate: String(createDate ?? '').trim(),
     // 安葬者三字段：销售形态随提交同步 buried 表；下葬形态直接写入 buried 表 20260923 修改,
     deceased: deceased.trim(),
     // 死亡日期：销售形态随开单同步 buried.deathDate（可空，未选为空串→后端归一 null）20261011 新增,

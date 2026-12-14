@@ -13,6 +13,8 @@ export interface ManagementPeriodModel {
   park: string;
   // 墓区编号
   xyNumber: string;
+  // 管理费开始日期：修改弹窗「原开始日期」代入字段（列表仍按结束日期筛选展示）20261212 新增
+  startDate: string;
   // 管理费结束日期：筛选依据与列表展示字段
   endDate: string;
   // 联系人：room.contacts 聚合列
@@ -27,13 +29,13 @@ export interface ListManagementPeriodResult {
   total: number;
 }
 
-// 修改管理期限提交参数：原结束日期仅作存档，新结束日期写入 room.endDate 并新增 period_change 记录 20260915 新增
+// 管理期修改提交参数：原开始日期仅作存档，新开始日期写入 room.startDate 并联动收款链顺延，同时新增 period_change 记录 20260915 新增
 export interface PeriodChangeParams {
   idRoom: number;
-  // 原结束日期
-  oldEndDate: string;
-  // 新结束日期
-  newEndDate: string;
+  // 原开始日期
+  oldStartDate: string;
+  // 新开始日期
+  newStartDate: string;
   // 变更原因
   reason: string;
 }
@@ -46,7 +48,7 @@ export function getManagementPeriodList(params: Record<string, unknown>) {
   });
 }
 
-// 修改管理期限：后端事务内新增 period_change 记录并更新 room.endDate 20260915 新增
+// 管理期修改：后端事务内新增 period_change 记录，并以新开始日期为链首顺延 adminfee 起止、回写 room.startDate/endDate 20260915 新增
 export function updateManagementPeriod(data: PeriodChangeParams) {
   return request.post({
     url: Api.updateManagementPeriod,

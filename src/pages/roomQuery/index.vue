@@ -88,7 +88,8 @@
             </t-form-item>
 
             <!-- 预定/销售/下葬/迁出状态多选框：四对已/未复选框（已销售默认勾选）；每个勾选项各自成一组按 room 状态列过滤，
-                 所有勾中组取并集(union all 去重：命中任一即包括)，全部不勾则状态维度不限 20260924 新增 20261012 扩为四对并改为并集 -->
+                 所有勾中组取交集(同时满足全部勾选状态才纳入)，全部不勾则状态维度不限；同一维度的已/未两项互补，
+                 同时勾选会恒为空结果 20260924 新增 20261012 扩为四对并改为并集 20261212 改为交集 -->
             <div class="cms-query-filter-status-group">
               <t-checkbox v-model="formData.reserved">{{ t('statusType.reserveStatusEnum.reserved') }}</t-checkbox>
               <t-checkbox v-model="formData.unreserved">{{ t('statusType.reserveStatusEnum.unreserved') }}</t-checkbox>
@@ -399,7 +400,7 @@ const getQueryParams = (current: number, pageSize: number) => {
     endDate,
     // 关键词：按墓区编号/编号/购墓人/联系人/电话/安葬者/备注拼串包含查找，为空时后端不拼接该条件 20260924 新增 20261003 加备注 20261207 加编号
     keyword: formData.value.keyword,
-    // 预定/销售/下葬/迁出状态多选：8 个布尔全量下发，后端按每个勾选项单独成组再取并集(union all) 20260924 新增 20261012 扩为四对并改为并集
+    // 预定/销售/下葬/迁出状态多选：8 个布尔全量下发，后端按每个勾选项单独成组再取交集 20260924 新增 20261012 扩为四对并改为并集 20261212 改为交集
     reserved: formData.value.reserved,
     unreserved: formData.value.unreserved,
     sold: formData.value.sold,

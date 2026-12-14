@@ -51,13 +51,25 @@
               name="endDate"
               class="cms-filter-item cms-filter-item-query cms-filter-item-basic"
             >
+              <!-- 勾选「开始日期为空」后结束日期维度整体交给后端(不再要求非空、所选值也不生效)，
+                   故同步置灰日期控件，避免“看着有日期、结果与日期无关”的误导 20261213 新增 -->
               <t-date-picker
                 v-model="formData.endDate"
                 class="cms-filter-control"
                 mode="date"
+                :disabled="formData.emptyStartDate"
                 :placeholder="t('pages.managementPeriod.datePlaceholder')"
               />
             </t-form-item>
+
+            <!-- 「开始日期为空」(待补建)筛选开关 20261213 新增：收款链首已改为优先取 room.startDate，
+                 历史存量墓位多未走过“销售新建/管理期修改”定锚，勾选本项即可把这批墓位单独捞出来逐条补录开始日期；
+                 后端同时限定只列已销售墓位（未开单/已取消销售的墓位本来就没有管理期）20261213 补充 -->
+            <div class="cms-management-filter-empty-toggle">
+              <t-checkbox v-model="formData.emptyStartDate">
+                {{ t('pages.managementPeriod.emptyStartDate') }}
+              </t-checkbox>
+            </div>
 
             <div class="cms-query-operation-container">
               <t-button theme="primary" type="submit">{{ t('operate.query') }}</t-button>
@@ -120,7 +132,7 @@
     />
     <!-- 详情页面结束 -->
 
-    <!-- 管理期限修改开始：参照管理费收款登记表单骨架，仅保留期限变更所需字段 20260915 新增 -->
+    <!-- 管理期修改开始：参照管理费收款登记表单骨架，仅保留期限变更所需字段 20260915 新增 -->
     <div v-if="isModifyShow">
       <t-form
         class="base-form"
@@ -161,27 +173,31 @@
               </t-col>
             </t-row>
 
-            <!-- 期限变更表单：原结束日期只读代入，新结束日期选择，原因必填 -->
+            <!-- 期限变更表单：原开始日期只读代入，新开始日期选择，原因必填 20261212 登记维度由结束日期改为开始日期 -->
             <t-row class="info-block des" :gutter="[62, 5]">
               <t-col :span="6">
-                <t-form-item :label="t('pages.managementPeriod.oldEndDate')" name="oldEndDate">
+                <t-form-item :label="t('pages.managementPeriod.oldStartDate')" name="oldStartDate">
                   <t-input
-                    v-model="formPeriodData.oldEndDate"
+                    v-model="formPeriodData.oldStartDate"
                     readonly
                     :style="{ width: '322px' }"
-                    :placeholder="t('pages.managementPeriod.endDatePlaceholder')"
+                    :placeholder="t('pages.managementPeriod.startDatePlaceholder')"
                   />
                 </t-form-item>
               </t-col>
               <t-col :span="6">
-                <t-form-item :required-mark="true" :label="t('pages.managementPeriod.newEndDate')" name="newEndDate">
+                <t-form-item
+                  :required-mark="true"
+                  :label="t('pages.managementPeriod.newStartDate')"
+                  name="newStartDate"
+                >
                   <t-date-picker
-                    v-model="formPeriodData.newEndDate"
+                    v-model="formPeriodData.newStartDate"
                     :style="{ width: '322px' }"
                     theme="primary"
                     mode="date"
                     separator="/"
-                    :placeholder="t('pages.managementPeriod.newEndDatePlaceholder')"
+                    :placeholder="t('pages.managementPeriod.newStartDatePlaceholder')"
                   />
                 </t-form-item>
               </t-col>
@@ -215,7 +231,7 @@
         </div>
       </t-form>
     </div>
-    <!-- 管理期限修改结束 -->
+    <!-- 管理期修改结束 -->
   </div>
 </template>
 <script lang="ts">
@@ -253,7 +269,7 @@ import { formatDate } from '@/utils/date';
 import { logError } from '@/utils/logger';
 
 // ============================================================
-// 管理期限页：参照下葬查询页骨架，筛选查询 + 明细分页 + 公共详情 + 期限修改 20260915 新增
+// 管理期页：参照下葬查询页骨架，筛选查询 + 明细分页 + 公共详情 + 期限修改 20260915 新增
 // ============================================================
 
 // ==================== 通用：视图切换与权限 ====================
@@ -261,7 +277,7 @@ import { logError } from '@/utils/logger';
 // 不登记则 keep-alive 无法缓存本页，切换路由时 out-in 过渡会卡死导致其它页面打不开
 useTabCacheName('ManagementPeriod');
 
-// 管理期限修改按钮改按“功能×动作”白名单判权(与后端 requireFunctionPower 同口径),单功能菜单功能键=菜单名 'managementPeriod'(仅 modify) 20261023 动作列迁移,
+// 管理期修改按钮改按“功能×动作”白名单判权(与后端 requireFunctionPower 同口径),单功能菜单功能键=菜单名 'managementPeriod'(仅 modify) 20261023 动作列迁移,
 const canManagementPeriod = (action: string) => hasFunctionPower('managementPeriod', 'managementPeriod', action);
 
 // 视图互斥显示：列表 / 详情 / 修改。列表始终挂载，
@@ -300,6 +316,8 @@ interface FormData {
   region: string;
   park: string;
   endDate: string;
+  // 「开始日期为空」(待补建)筛选开关：只列尚未定锚的墓位 20261213 新增
+  emptyStartDate: boolean;
 }
 
 const searchForm: FormData = {
@@ -307,6 +325,7 @@ const searchForm: FormData = {
   park: '',
   // 结束日期默认今天：查询结束日期早于今天的墓位
   endDate: dayjs().format('YYYY-MM-DD'),
+  emptyStartDate: false,
 };
 
 // 区域初值：本页菜单 20261204 已由墓区业务的区域三级菜单迁到查询统计，路由不再下发 meta.region；
@@ -360,6 +379,8 @@ const getQueryParams = (current: number, pageSize: number) => {
   return {
     region: formData.value.region,
     park: formData.value.park,
+    // 开关未勾选时不下发 emptyStartDate(保持既有请求形态)；勾选时后端会跳过 endDate 条件，endDate 传不传均无影响 20261213 新增,
+    ...(formData.value.emptyStartDate ? { emptyStartDate: 1 } : {}),
     endDate: formData.value.endDate,
     current,
     pageSize,
@@ -454,7 +475,7 @@ const ClickDetailClose = () => {
   });
 };
 
-// ==================== 修改：管理期限变更登记 ====================
+// ==================== 修改：管理期变更登记 ====================
 // 修改页墓位信息展示行：数据取自当前列表行（列表行已含全部展示字段，无需再查库）20260915 新增
 interface RoomBriefData {
   park: string;
@@ -465,25 +486,25 @@ interface RoomBriefData {
 
 interface PeriodFormData {
   idRoom: number;
-  // 原结束日期：代入列表行结束日期，只读存档
-  oldEndDate: string;
-  // 新结束日期：日期选择录入
-  newEndDate: string;
+  // 原开始日期：代入列表行开始日期，只读存档
+  oldStartDate: string;
+  // 新开始日期：日期选择录入，提交后写入 room.startDate 并联动收款链顺延
+  newStartDate: string;
   // 变更原因
   reason: string;
 }
 
 const INITIAL_PERIOD_DATA: PeriodFormData = {
   idRoom: 0,
-  oldEndDate: '',
-  newEndDate: '',
+  oldStartDate: '',
+  newStartDate: '',
   reason: '',
 };
 
 const formRoomData = ref<RoomBriefData>({ park: '', xyNumber: '', contacts: '', contactsPhone: '' });
 const formPeriodData = ref<PeriodFormData>({ ...INITIAL_PERIOD_DATA });
 
-// 点击行“修改”：代入原结束日期并进入修改视图（参照管理费收款登记页骨架，仅保留期限变更字段）
+// 点击行“修改”：代入原开始日期并进入修改视图（参照管理费收款登记页骨架，仅保留期限变更字段）
 const handleClickModify = (row: ManagementPeriodModel) => {
   formRoomData.value = {
     park: row.park,
@@ -493,9 +514,9 @@ const handleClickModify = (row: ManagementPeriodModel) => {
   };
   formPeriodData.value = {
     idRoom: row.idRoom,
-    // 原结束日期代入列表行结束日期（YYYY-MM-DD）
-    oldEndDate: formatDate(row.endDate),
-    newEndDate: '',
+    // 原开始日期代入列表行开始日期（YYYY-MM-DD）；未设过开始日期时为空，只读框保持空白 20261212 由 endDate 改取 startDate,
+    oldStartDate: formatDate(row.startDate),
+    newStartDate: '',
     reason: '',
   };
   saveScrollTop();
@@ -515,13 +536,13 @@ const ClickModifyClose = () => {
   });
 };
 
-// 提交期限修改：新结束日期与原因必填校验；成功后刷新列表并关闭修改视图 20260915 新增
+// 提交期限修改：新开始日期与原因必填校验；成功后刷新列表并关闭修改视图 20260915 新增
 // 确认提交防重复：首个 await 前无任何锁，双击/慢网络会并发发出两次写接口；submitting 同步上锁并在 finally 复位 20261004 新增
 const { submitting, run } = useSubmitGuard();
 const ClickSubmit = () => run(submitCore);
 const submitCore = async () => {
-  if (!formPeriodData.value.newEndDate) {
-    return MessagePlugin.warning(translate('pages.managementPeriod.newEndDatePlaceholder'));
+  if (!formPeriodData.value.newStartDate) {
+    return MessagePlugin.warning(translate('pages.managementPeriod.newStartDatePlaceholder'));
   }
   if (!formPeriodData.value.reason.trim()) {
     return MessagePlugin.warning(translate('pages.managementPeriod.reasonPlaceholder'));

@@ -66,7 +66,7 @@ export const INITIAL_BUSINESS_DATA = {
   contacts: '',
   contactsphone: '',
   contactsIDCard: '',
-  // 业务创建日期：修改回填用，票据编号取 yyyymm 前缀 20260922 新增,
+  // 业务创建日期（销售页表单标题叫「销售日期」）：修改回填与人工录入用，票据编号取 yyyymm 前缀 20260922 新增,
   createDate: '',
 };
 
