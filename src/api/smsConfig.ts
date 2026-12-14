@@ -18,8 +18,6 @@ export interface SmsConfigModel {
   // 解密失败原因（主密钥变更/密文损坏时非空），页面必须显示出来，否则“保存成功却发不出去”
   secretError: string;
   signName: string;
-  // 园区简称：模板变量 {1}
-  shortName: string;
   // 到期前 / 到期后两套模板 ID
   templateBefore: string;
   templateAfter: string;
@@ -55,7 +53,6 @@ export interface SmsConfigSaveParams {
   accessKeyId: string;
   accessKeySecret: string;
   signName: string;
-  shortName: string;
   templateBefore: string;
   templateAfter: string;
   contactPhone: string;
@@ -75,7 +72,6 @@ export interface SmsTestParams {
   accessKeyId: string;
   accessKeySecret: string;
   signName: string;
-  shortName: string;
   templateBefore: string;
   templateAfter: string;
   contactPhone: string;

@@ -182,7 +182,6 @@ const MISSING_LABELS: Record<string, string> = {
   accessKeyId: 'missingAccessKeyId',
   accessKeySecret: 'missingAccessKeySecret',
   signName: 'missingSignName',
-  shortName: 'missingShortName',
   templateBefore: 'missingTemplateBefore',
   templateAfter: 'missingTemplateAfter',
   contactPhone: 'missingContactPhone',

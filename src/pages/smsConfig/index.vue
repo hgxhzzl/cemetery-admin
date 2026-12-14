@@ -73,16 +73,6 @@
             />
           </t-form-item>
 
-          <t-form-item :label="t('pages.smsConfig.shortName')" name="shortName">
-            <t-input
-              v-model="formData.shortName"
-              :placeholder="t('pages.smsConfig.shortNamePlaceholder')"
-              :maxcharacter="40"
-              :readonly="!canSetting"
-              show-limit-number
-            />
-          </t-form-item>
-
           <t-form-item :label="t('pages.smsConfig.contactPhone')" name="contactPhone">
             <t-input
               v-model="formData.contactPhone"
@@ -332,7 +322,6 @@ const MISSING_LABELS: Record<string, string> = {
   accessKeyId: 'missingAccessKeyId',
   accessKeySecret: 'missingAccessKeySecret',
   signName: 'missingSignName',
-  shortName: 'missingShortName',
   templateBefore: 'missingTemplateBefore',
   templateAfter: 'missingTemplateAfter',
   contactPhone: 'missingContactPhone',
@@ -346,7 +335,6 @@ const INITIAL_DATA: SmsConfigFormData = {
   accessKeyId: '',
   accessKeySecret: '',
   signName: '',
-  shortName: '',
   templateBefore: '',
   templateAfter: '',
   contactPhone: '',
@@ -366,7 +354,6 @@ const conf = ref<SmsConfigModel>({
   secretMask: '',
   secretError: '',
   signName: '',
-  shortName: '',
   templateBefore: '',
   templateAfter: '',
   contactPhone: '',
@@ -418,7 +405,6 @@ const applyConfig = (data: SmsConfigModel) => {
     accessKeyId: data.accessKeyId || '',
     accessKeySecret: '',
     signName: data.signName || '',
-    shortName: data.shortName || '',
     templateBefore: data.templateBefore || '',
     templateAfter: data.templateAfter || '',
     contactPhone: data.contactPhone || '',
@@ -478,7 +464,6 @@ const submitCore = async () => {
     accessKeyId: String(formData.value.accessKeyId || '').trim(),
     accessKeySecret: String(formData.value.accessKeySecret || '').trim(),
     signName: String(formData.value.signName || '').trim(),
-    shortName: String(formData.value.shortName || '').trim(),
     templateBefore: String(formData.value.templateBefore || '').trim(),
     templateAfter: String(formData.value.templateAfter || '').trim(),
     contactPhone: String(formData.value.contactPhone || '').trim(),
@@ -555,7 +540,6 @@ const onTestSend = async () => {
       accessKeyId: String(formData.value.accessKeyId || '').trim(),
       accessKeySecret: String(formData.value.accessKeySecret || '').trim(),
       signName: String(formData.value.signName || '').trim(),
-      shortName: String(formData.value.shortName || '').trim(),
       templateBefore: String(formData.value.templateBefore || '').trim(),
       templateAfter: String(formData.value.templateAfter || '').trim(),
       contactPhone: String(formData.value.contactPhone || '').trim(),
