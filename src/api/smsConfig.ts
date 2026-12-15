@@ -28,6 +28,9 @@ export interface SmsConfigModel {
   sendWindowEnd: string;
   minIntervalHours: number;
   retryMax: number;
+  // 欠费提醒的窗口天数（20261214 新增）：原先后端写死 30 天，现由园方在「发送控制」段自行调整
+  noticeBeforeDays: number;
+  noticeAfterDays: number;
   reportToken: string;
   // 完整回执地址：园方拿去粘贴到阿里云控制台，不手拼不抄错
   reportUrl: string;
@@ -62,6 +65,8 @@ export interface SmsConfigSaveParams {
   sendWindowEnd: string;
   minIntervalHours: number;
   retryMax: number;
+  noticeBeforeDays: number;
+  noticeAfterDays: number;
 }
 
 // 测试发送入参：附带表单当前值（不落库），整机项（演练/超时/终点）一律以服务端为准

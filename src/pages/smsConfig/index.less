@@ -6,15 +6,14 @@
 
 .sms-config-page {
   // ==================== 通道状态条 ====================
+  // 挪进「通道凭证」标题下方后不再是一张独立白卡(20261214 调整):
+  // 卡内再套一层底色 + 圆角会在白底卡上切出一道突兀的边框,这里只留一行标签
   .sms-status-bar {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: var(--td-comp-margin-s);
-    padding: var(--td-comp-paddingTB-s) var(--td-comp-paddingLR-l);
-    margin-bottom: var(--td-comp-margin-m);
-    background-color: var(--td-bg-color-container);
-    border-radius: var(--td-radius-medium);
+    margin-bottom: var(--td-comp-margin-s);
   }
 
   .sms-status-missing {
@@ -32,56 +31,51 @@
   .form-basic-container {
     display: flex;
     justify-content: center;
-    padding: var(--td-comp-paddingTB-l) var(--td-comp-paddingLR-xxl);
+    // 一屏紧凑(20261214 调整):上下留白由 l 降为 s,五段分区叠加后单这一项就能省出约 60px
+    padding: var(--td-comp-paddingTB-s) var(--td-comp-paddingLR-xxl);
 
     .form-basic-item {
-      width: 676px;
+      // 字段改成两列并排后需要更宽的行宽(20261214 调整):
+      // 676px 时每列只有 338px,减去 160px 标签宽度留给输入框不足 180px,AK/模板 ID 会被截断
+      width: min(920px, 100%);
     }
 
     .form-basic-container-title {
+      // 与卡片颜色页标题完全对齐(20261214 调整):字号/字重/颜色取自 `.cms-form-basic-frame()`,
+      // 外边距与 cardColor 的 `m 0 m 0` 一致,两页同属配置类页面,视觉口径不能一页一个样
       font: var(--td-font-title-large);
       font-weight: 400;
       color: var(--td-text-color-primary);
-      margin-bottom: var(--td-comp-margin-l);
+      margin: var(--td-comp-margin-m) 0 var(--td-comp-margin-m) 0;
     }
   }
 
+  // 后两段卡片不再带标题(20261214 调整):三段共用一个白底,没有标题就分不清边界,
+  // 改成一条 1px 上分割线;同时上方留白给到 m,让线不贴着控件
+  .form-basic-container + .form-basic-container {
+    padding-top: var(--td-comp-paddingTB-m);
+    border-top: 1px solid var(--td-component-stroke);
+  }
+
+  // 行间距收紧(20261214 调整):14 个控件原本每个 margin-bottom 16px,累计多出两百多像素
   :deep(.t-form__item) {
-    margin-bottom: var(--td-comp-margin-m);
+    margin-bottom: 10px;
   }
 
   // ==================== 行内提示与只读说明 ====================
-  .sms-inline-row {
-    display: flex;
-    align-items: center;
-  }
-
   .sms-field-hint {
     margin-left: var(--td-comp-margin-s);
     color: var(--td-text-color-placeholder);
-    font-size: 14px;
-    line-height: 22px;
+    font-size: 12px;
+    line-height: 18px;
   }
 
   // 表单项下方的补充说明：负外边距贴合上方控件，避免出现一大段空白
   .sms-field-tip {
-    margin: calc(var(--td-comp-margin-m) * -1 + 4px) 0 var(--td-comp-margin-m) 0;
+    margin: -4px 0 2px;
     color: var(--td-text-color-placeholder);
-    font-size: 13px;
-    line-height: 20px;
-  }
-
-  // 回执地址行：输入框占满剩余宽度，右侧复制/重置按钮定宽
-  .sms-report-row {
-    display: flex;
-    align-items: center;
-    gap: var(--td-comp-margin-s);
-    width: 100%;
-
-    > :first-child {
-      flex: 1 1 auto;
-      min-width: 0;
-    }
+    font-size: 12px;
+    line-height: 18px;
   }
 
   .sms-test-row {
@@ -89,18 +83,14 @@
     align-items: center;
   }
 
-  .sms-fixed-note {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 0 var(--td-comp-paddingLR-xxl) var(--td-comp-margin-m);
-    color: var(--td-text-color-placeholder);
-    font-size: 13px;
-    line-height: 20px;
-  }
-
   // ==================== 提交行 ====================
   .form-submit-container {
-    .cms-form-submit();
+    // 用紧凑版(20261214 调整):标准版上下留白各 32px,光这条底栏就占 96px
+    .cms-form-submit-compact();
+
+    // 与上方表单同宽,不跟着 mixin 里的 676px 缩回去
+    .form-submit-sub {
+      width: min(920px, 100%);
+    }
   }
 }
