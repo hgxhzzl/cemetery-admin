@@ -105,7 +105,11 @@
       >
         <template #endDate="{ row }">{{ formatDate(row.endDate) }}</template>
         <template #noticeType="{ row }">
-          {{ row.noticeType === 'after30' ? t('pages.feeNotice.windowAfter30') : t('pages.feeNotice.windowBefore30') }}
+          {{
+            row.noticeType === 'after30'
+              ? t('pages.feeNotice.windowAfter30', { days: summary.afterDays })
+              : t('pages.feeNotice.windowBefore30', { days: summary.beforeDays })
+          }}
         </template>
         <template #phone="{ row }">
           <span :class="{ 'fee-notice-phone-invalid': !row.phoneValid }">
@@ -202,6 +206,9 @@ const EMPTY_SUMMARY: FeeNoticeSummaryModel = {
   afterReady: true,
   reportReady: false,
   dryRun: false,
+  // 窗口天数先按后端默认 30 占位，统计拉回后覆盖
+  beforeDays: 30,
+  afterDays: 30,
   missing: [],
   unitPrice: 0,
   dailyMax: 0,
@@ -265,9 +272,18 @@ const formData = ref<FormData>({
 });
 
 // 提醒范围：缺哪条模板就只置灰哪个轮次（「全部待办」含两个轮次，任一未就绪即置灰）20261214 调整
+// 文案里的天数跟配置走（20261214 新增）：before30/after30 只是轮次代号，不再是“30 天”本身
 const windowOptions = computed(() => [
-  { value: 'before30', label: t('pages.feeNotice.windowBefore30'), disabled: !summary.value.beforeReady },
-  { value: 'after30', label: t('pages.feeNotice.windowAfter30'), disabled: !summary.value.afterReady },
+  {
+    value: 'before30',
+    label: t('pages.feeNotice.windowBefore30', { days: summary.value.beforeDays }),
+    disabled: !summary.value.beforeReady,
+  },
+  {
+    value: 'after30',
+    label: t('pages.feeNotice.windowAfter30', { days: summary.value.afterDays }),
+    disabled: !summary.value.afterReady,
+  },
   {
     value: 'all',
     label: t('pages.feeNotice.windowAll'),

@@ -6,7 +6,7 @@ const Api = {
   send: '/feeNotice-send/send',
 };
 
-// 提醒范围：到期前 30 天 / 到期后 30 天 / 全部待办（后端把 all 展开为两个窗口的并集）
+// 提醒范围：到期前 N 天 / 逾期 N 天内 / 全部待办（后端把 all 展开为两个窗口的并集，N 取自短信配置的窗口天数）
 export type FeeNoticeWindow = 'before30' | 'after30' | 'all';
 
 // 行列状态：服务端按“最近一次台账”归一后下发，前端只负责上色与文案
@@ -68,6 +68,10 @@ export interface FeeNoticeSummaryModel {
   afterReady: boolean;
   reportReady: boolean;
   dryRun: boolean;
+  // 窗口天数（20261214 新增）：代码里的 before30/after30 只是轮次代号，
+  // 筛选与列文案的“N 天”必须按这两个值渲染，否则园方改成 60 天页面还写 30
+  beforeDays: number;
+  afterDays: number;
   missing: string[];
   unitPrice: number;
   dailyMax: number;
