@@ -137,7 +137,7 @@ export const buildReceiptBody = (
       <span>No：${escapeHtml(serialText)}</span>
     </div>
     <table class="receipt__table">
-      <!-- 七列网格全部定宽同 PB 竖线：表头 140px、区域名 227px、区 57px、园区 82px、排 60px、排号+座号 85px、号 51px；
+      <!-- 七列网格全部定宽同 PB 竖线：表头 133px、区域名 214px、区 54px、园区 77px、排 57px、排号+座号 81px、号 48px（20261217 随票据整页宽度等比缩放）；
            金额行大写跨 3 列、小写跨 2 列、元 1 列，与位置行在园区|排（PB x=2144）与排号座号|号（PB x=2725）竖线共用对齐 20260926 修改 -->
       <colgroup>
         <col class="receipt__col-label" />
@@ -174,34 +174,47 @@ export const buildReceiptBody = (
 };
 
 // 票据打印样式：内联进完整文档，新标签页打印时生效 20260922 修改
-// 尺寸复刻原系统 PowerBuilder 专用票据（1 PBU ≈ 0.25px）：容器宽 2834 PBU=709px、标题 18pt、表格 11pt/行高 40px/
-// 表头列 140px、页脚 10pt、打印边距上 9px 左右 11px；线宽外框 2px/内线 1px 近似 PB 9/5 线宽 20260926 修改
+// 尺寸复刻原系统 PowerBuilder 专用票据（1 PBU ≈ 0.25px）：标题 18pt 黑体、表格 11pt/行高 40px/
+// 页脚 10pt、打印边距上 9px 左右 11px；线宽外框 2px/内线 1px 近似 PB 9/5 线宽 20260926 修改
+// 20261217 整页宽度调整：容器由 PB 2834 PBU=709px（≈187.6mm）改为 671px（≈177.6mm，先减 2cm 再加回 1cm），
+// 列宽/编号位/页脚定宽按同一比例 0.946 等比缩放（行高、字号、纵向间距不动），
+// 下方注里的 PB 原值仅作列分割依据，不再等于生效值；销售/管理费票据共用本样式故同宽
 // 屏幕媒体下隐藏票据内容页（不显示中间页），票据仅在打印预览（print 媒体）展示 20260922 新增
 const RECEIPT_STYLE = `
   @page { size: a4; margin: 0; }
   html, body { margin: 0; padding: 0; background: #fff; }
   /* 打印边距复刻 PB print.margin：上 96/1000 英寸≈9px、左右 110/1000 英寸≈11px，票据靠纸左上同 PB 打印 20260926 修改 */
   body { padding: 9px 11px; font-family: SimSun, '宋体', serif; color: #000; }
-  /* 容器宽 709px（PB 2834 PBU）水平居中，上留白 18px（标题 y=72 PBU）；标题高 27px、至日期行 22px 同 PB 版式 20260926 修改 */
-  .receipt { width: 709px; margin: 0 auto; padding: 18px 0 0; }
-  .receipt__title { margin: 0 0 22px; font-size: 18pt; font-weight: 700; line-height: 27px; text-align: center; }
-  /* 日期行 11pt、距表格 6px；No 固定左移 322px（PB x=1385）而非顶满右缘 20260926 修改 */
+  /* 容器水平居中，上留白 18px（标题 y=72 PBU）；标题高 27px、至日期行 22px 同 PB 版式 20260926 修改 */
+  /* 宽 671px≈177.6mm：PB 原宽 709px 整页净减 1cm（20261217 调整） */
+  .receipt { width: 671px; margin: 0 auto; padding: 18px 0 0; }
+  /* 票据名称改用黑体（原沿用正文的宋体）：黑体本身即粗笔画无衬线体，不再叠加 700 字重（SimHei 无粗体字重，
+     综合描边会让打印机输出发虚），只保留字号与行高 20261217 修改 */
+  .receipt__title {
+    margin: 0 0 22px;
+    font-family: SimHei, '黑体', sans-serif;
+    font-size: 18pt;
+    font-weight: 400;
+    line-height: 27px;
+    text-align: center;
+  }
+  /* 日期行 11pt、距表格 6px；No 固定左移 305px（PB x=1385 折 322px 后随新宽等比）而非顶满右缘 20260926 修改 20261217 调整 */
   .receipt__meta { position: relative; margin-bottom: 6px; font-size: 11pt; }
-  .receipt__meta span:last-child { position: absolute; left: 322px; }
+  .receipt__meta span:last-child { position: absolute; left: 305px; }
   /* 表格外框 2px 粗线、内部 1px 细线近似 PB 9/5 线宽；fixed 布局严格按列组定宽保证元列与号栏同宽对齐；
-     行高 40px、表头列 140px、文本 11pt/行高 17px、超长截断同 PB 固定宽控件 20260926 修改 */
+     行高 40px、表头列 133px、文本 11pt/行高 17px、超长截断同 PB 固定宽控件 20260926 修改 20261217 随宽等比 */
   table.receipt__table { width: 100%; table-layout: fixed; border-collapse: collapse; border: 2px solid #000; font-size: 11pt; }
-  /* 七列网格全部固定同 PB 竖线分割：表头 140px、区域名 227px、区 57px、园区 82px、排 60px、排号+座号 85px、号 51px；
-     金额行大写跨区域名/区/园区（366px）、小写跨排/排号座号（145px）、元=号列（51px）共用竖线 20260926 修改 */
-  table.receipt__table col.receipt__col-label { width: 140px; }
-  table.receipt__table col.receipt__col-pos-area { width: 227px; }
-  table.receipt__table col.receipt__col-pos-parkcap { width: 57px; }
-  table.receipt__table col.receipt__col-pos-park { width: 82px; }
-  table.receipt__table col.receipt__col-pos-rowcap { width: 60px; }
-  table.receipt__table col.receipt__col-pos-ynum { width: 85px; }
-  table.receipt__table col.receipt__col-pos-numcap { width: 51px; }
+  /* 七列网格全部固定（比例同 PB 竖线分割）：表头 133px、区域名 214px、区 54px、园区 77px、排 57px、排号+座号 81px、号 48px；
+     金额行大写跨区域名/区/园区（345px）、小写跨排/排号座号（138px）、元=号列（48px）共用竖线 20260926 修改 20261217 随宽等比 */
+  table.receipt__table col.receipt__col-label { width: 133px; }
+  table.receipt__table col.receipt__col-pos-area { width: 214px; }
+  table.receipt__table col.receipt__col-pos-parkcap { width: 54px; }
+  table.receipt__table col.receipt__col-pos-park { width: 77px; }
+  table.receipt__table col.receipt__col-pos-rowcap { width: 57px; }
+  table.receipt__table col.receipt__col-pos-ynum { width: 81px; }
+  table.receipt__table col.receipt__col-pos-numcap { width: 48px; }
   table.receipt__table th, table.receipt__table td { height: 40px; padding: 0 8px; border: 1px solid #000; font-weight: 400; line-height: 17px; text-align: center; white-space: nowrap; overflow: hidden; }
-  table.receipt__table th { width: 140px; }
+  table.receipt__table th { width: 133px; }
   table.receipt__table td.receipt__value { text-align: left; }
   /* 金额行：大写栏自动占余宽（内含“人民币（大写）”标题），小写/元列宽由列组定宽，元列居中同原版式 20260926 修改 */
   table.receipt__table td.receipt__amount-unit { text-align: center; }
@@ -213,12 +226,12 @@ const RECEIPT_STYLE = `
   table.receipt__table td.receipt__date-cap { text-align: center; }
   /* 墓位位置行六栏直接占用外层七列网格后六列：园区名称左对齐、其余居中，排号/座号数字转汉字 20260926 修改 */
   table.receipt__table td.receipt__position-area { text-align: left; }
-  /* 页脚单行 10pt/行高 15px：地址占余宽、电话/单位盖章/经办人定宽，距表格 17px 同原系统票据页脚 20260926 修改 */
+  /* 页脚单行 10pt/行高 15px：地址占余宽、电话/单位盖章/经办人定宽，距表格 17px 同原系统票据页脚 20260926 修改 20261217 定宽随新宽等比 */
   .receipt__footer { display: flex; align-items: center; margin-top: 17px; font-size: 10pt; line-height: 15px; }
   .receipt__footer span:first-child { flex: 1; }
-  .receipt__footer span:nth-child(2) { width: 151px; }
-  .receipt__footer span:nth-child(3) { width: 92px; }
-  .receipt__footer span:nth-child(4) { width: 126px; }
+  .receipt__footer span:nth-child(2) { width: 143px; }
+  .receipt__footer span:nth-child(3) { width: 87px; }
+  .receipt__footer span:nth-child(4) { width: 119px; }
   /* 屏幕不显示票据内容页（中间页）及任何提示，仅打印预览展示票据；CSS 仅支持块注释，不能用 // 行注释 20260922 修复 */
   @media screen {
     .receipt { display: none; }
