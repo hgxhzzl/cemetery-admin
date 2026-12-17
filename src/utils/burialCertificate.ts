@@ -39,6 +39,9 @@ export const buildRoomCardOverlayHtml = (data: RoomCardOverlayData) => {
   // 第一行 region（沿用原坐标 330/101），第二行 park+xyNumber（left 同行，top 按行高 22px 下移到 123，
   // 仍高于经办人 142），其余字段坐标不变 20261217 拆行
   // 20261217 调整：全部字段整体下移 0.2cm（≈7.56px），改用零尺寸平移包裹层实现，各字段坐标不动（口径同打印B）
+  // 20261217 试打再校准（1cm≈37.8px，均在上一步基准上做增量）：
+  // 位置两行整体左移 0.5cm（18.9px）+ 上移 0.4cm（15.12px）→ left 311.1，top 85.88 / 107.88（两行仍隔 22px）；
+  // 办证日期与编号各上移 0.2cm（7.56px）→ top 264.44 / 307.44；经办人上移 0.1cm（3.78px）→ top 138.22
   return `<!DOCTYPE html><html><head><meta charset="utf-8" /><title>安葬证打印</title><style>${ROOM_CARD_OVERLAY_STYLE}</style></head><body><div class="overlay-a-wrap">
   <span class="overlay-field overlay-field--position-region">${escapeHtml(data.region)}</span>
   <span class="overlay-field overlay-field--position-park">${escapeHtml(data.parkPosition)}</span>
@@ -52,18 +55,19 @@ export const buildRoomCardOverlayHtml = (data: RoomCardOverlayData) => {
 // 屏幕媒体下隐藏字段（中间页不可见，仅打印预览展示）；CSS 仅支持块注释 20260928 新增
 // 20261217 调整：PB 三字段 left 整体减 37.8px（≈1cm）且 top 不变（只改水平位置）；
 // 位置行坐标按套打试打逐步校准，拆两行后第一行 left 330px / top 101px，第二行 left 330px / top 123px；
-// 整体下移 0.2cm 由平移包裹层承担（1cm≈37.8px → 7.56px），后续整体微调只改这一处
+// 整体下移 0.2cm 由平移包裹层承担（1cm≈37.8px → 7.56px），后续整页均幅的微调只改这一处；
+// 20261217 试打后按字段分别微调（位置两行左移 0.5cm+上移 0.4cm，日期/编号上移 0.2cm，经办人上移 0.1cm）
 const ROOM_CARD_OVERLAY_STYLE = `
   @page { size: a4; margin: 0; }
   html, body { margin: 0; padding: 0; background: #fff; }
   body { font-family: SimSun, '宋体', serif; color: #000; }
   .overlay-a-wrap { position: absolute; left: 0; top: 7.56px; }
   .overlay-field { position: absolute; height: 22px; line-height: 22px; font-size: 17px; white-space: nowrap; }
-  .overlay-field--position-region { left: 330px; top: 101px; }
-  .overlay-field--position-park { left: 330px; top: 123px; }
-  .overlay-field--operate { left: 406px; top: 142px; }
-  .overlay-field--dateoperate { left: 411px; top: 272px; white-space: pre; }
-  .overlay-field--serialNo { left: 411px; top: 315px; }
+  .overlay-field--position-region { left: 311.1px; top: 85.88px; }
+  .overlay-field--position-park { left: 311.1px; top: 107.88px; }
+  .overlay-field--operate { left: 406px; top: 138.22px; }
+  .overlay-field--dateoperate { left: 411px; top: 264.44px; white-space: pre; }
+  .overlay-field--serialNo { left: 411px; top: 307.44px; }
   @media screen {
     .overlay-field { visibility: hidden; }
   }

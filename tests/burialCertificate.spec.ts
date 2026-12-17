@@ -31,15 +31,16 @@ describe('burialCertificate: 安葬证打印A 字段组装', () => {
     expect(html).not.toContain('<i>乙</i>');
   });
 
-  // 20261217：PB 三字段整体左移 1cm（1cm≈37.8px）；位置行单独校准：top 120→上移 0.5cm=101，left 406→左移 2cm=330；
-  // 拆两行后第二行按行高 22px 下移到 top=123（仍高于经办人 142）
-  it('坐标为左移后的 406/411，位置两行 left=330 / top=101与123', () => {
+  // 20261217：PB 三字段整体左移 1cm（1cm≈37.8px）；位置行单独校准后拆两行（相隔行高 22px）；
+  // 试打后按字段再微调：位置两行 left 330-18.9=311.1 / top 101-15.12=85.88与107.88，
+  // 经办人 top 142-3.78=138.22，日期 top 272-7.56=264.44，编号 top 315-7.56=307.44
+  it('试打校准后的坐标：位置两行 311.1/85.88与107.88，其余 138.22/264.44/307.44', () => {
     const html = buildRoomCardOverlayHtml(baseData);
-    expect(html).toContain('.overlay-field--position-region { left: 330px; top: 101px; }');
-    expect(html).toContain('.overlay-field--position-park { left: 330px; top: 123px; }');
-    expect(html).toContain('.overlay-field--operate { left: 406px; top: 142px; }');
-    expect(html).toContain('.overlay-field--dateoperate { left: 411px; top: 272px;');
-    expect(html).toContain('.overlay-field--serialNo { left: 411px; top: 315px; }');
+    expect(html).toContain('.overlay-field--position-region { left: 311.1px; top: 85.88px; }');
+    expect(html).toContain('.overlay-field--position-park { left: 311.1px; top: 107.88px; }');
+    expect(html).toContain('.overlay-field--operate { left: 406px; top: 138.22px; }');
+    expect(html).toContain('.overlay-field--dateoperate { left: 411px; top: 264.44px;');
+    expect(html).toContain('.overlay-field--serialNo { left: 411px; top: 307.44px; }');
     expect(html).not.toContain('444px');
     expect(html).not.toContain('449px');
   });
