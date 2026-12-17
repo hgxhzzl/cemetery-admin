@@ -303,18 +303,21 @@
   .@{prefix}-card--sold:hover {
     border-color: var(--cms-card-sold-border);
     background-color: var(--cms-card-sold-bg);
+    color: var(--cms-card-sold-text);
   }
 
   .@{prefix}-card--buried,
   .@{prefix}-card--buried:hover {
     border-color: var(--cms-card-buried-border);
     background-color: var(--cms-card-buried-bg);
+    color: var(--cms-card-buried-text);
   }
 
   .@{prefix}-card--expired,
   .@{prefix}-card--expired:hover {
     border-color: var(--cms-card-expired-border);
     background-color: var(--cms-card-expired-bg);
+    color: var(--cms-card-expired-text);
   }
 
   // 未销售态：墓位业务页 cardStatusClass 与其余三页 getCardStatusClass 的 withUnsold 选项均已启用该态 20261003 抽取
@@ -324,6 +327,7 @@
   .@{prefix}-card--unsold:hover {
     background-color: var(--cms-card-unsold-bg);
     border-color: var(--cms-card-unsold-border);
+    color: var(--cms-card-unsold-text);
   }
 
   // 已预定态：浅黄底 + 金黄框（优先级高于未销售、低于已销售，见 utils/cardStatus）20261017 新增
@@ -331,38 +335,71 @@
   .@{prefix}-card--reserved:hover {
     background-color: var(--cms-card-reserved-bg);
     border-color: var(--cms-card-reserved-border);
+    color: var(--cms-card-reserved-text);
+  }
+
+  // 底色与外框同色（20261217 起卡片颜色页的派生口径）后，卡面可能是饱和深底，而卡内编号/副信息/
+  // 空位文案原本各自显式取主题文字色（亮色主题下是深字），深底配深字会看不清。
+  // 故在状态类作用域内改为继承卡面文字色，副信息再降一档不透明度以保留与原 secondary 的层次差；
+  // 暗色主题由下方 dark 分支把卡面 color 收回主题正文色，inherit 链自动跟着回去 20261217 新增
+  // 每个子元素前一行 color: inherit 是不支持 color-mix 的旧内核回退（取不到层次差但仍可读）
+  .@{prefix}-card--unsold,
+  .@{prefix}-card--reserved,
+  .@{prefix}-card--sold,
+  .@{prefix}-card--buried,
+  .@{prefix}-card--expired {
+    .@{prefix}-card__serial {
+      color: inherit;
+    }
+
+    .@{prefix}-card__meta {
+      color: inherit;
+      color: color-mix(in srgb, currentcolor 72%, transparent);
+    }
+
+    .@{prefix}-card__empty-text {
+      color: inherit;
+      color: color-mix(in srgb, currentcolor 62%, transparent);
+    }
   }
 
   // 暗色主题：上面五态底色是为亮色主题配的浅色（接近白），而卡片正文/编号/操作链接在暗色下是浅色文字，
   // 浅底配浅字导致卡片内容看不清。故暗色下把状态卡底改为「该态外框色 × 深色容器」的混合深色：
   // 外框色饱和度高，用它作色相来源才能看出是哪个状态（直接拿浅色底混只会得到灰，状态色丢失），
   // 外框色与图例色不变，正文继续沿用主题浅色即可读；混色比例越低越暗，18% 为实测可辨且不刺眼 20261204 新增
+  // 暗色下卡底不是亮色那套同色饱和底而是深底，故每块同时把 color 收回主题正文色：
+  // 上方亮色块按底色亮度注入的 --cms-card-*-text 可能是深字，深底配深字看不清，收回后子元素的 inherit 链跟着回去 20261217 修改,
   // 每个状态块前一行是旧内核（不支持 color-mix）的回退：落到卡片默认深底，浅字仍可读，仅丢状态色相 20261204 新增
   // 混色比例 18% 与 utils/cardTheme.ts 的 CARD_DARK_BG_MIX_PERCENT 同源（卡片颜色页的底色色块/预览卡复用同一口径），改动时两边同步
   html[theme-mode='dark'] {
     .@{prefix}-card--unsold {
       background-color: var(--td-bg-color-container);
       background-color: color-mix(in srgb, var(--cms-card-unsold-border) 18%, var(--td-bg-color-container));
+      color: var(--td-text-color-primary);
     }
 
     .@{prefix}-card--reserved {
       background-color: var(--td-bg-color-container);
       background-color: color-mix(in srgb, var(--cms-card-reserved-border) 18%, var(--td-bg-color-container));
+      color: var(--td-text-color-primary);
     }
 
     .@{prefix}-card--sold {
       background-color: var(--td-bg-color-container);
       background-color: color-mix(in srgb, var(--cms-card-sold-border) 18%, var(--td-bg-color-container));
+      color: var(--td-text-color-primary);
     }
 
     .@{prefix}-card--buried {
       background-color: var(--td-bg-color-container);
       background-color: color-mix(in srgb, var(--cms-card-buried-border) 18%, var(--td-bg-color-container));
+      color: var(--td-text-color-primary);
     }
 
     .@{prefix}-card--expired {
       background-color: var(--td-bg-color-container);
       background-color: color-mix(in srgb, var(--cms-card-expired-border) 18%, var(--td-bg-color-container));
+      color: var(--td-text-color-primary);
     }
   }
 }

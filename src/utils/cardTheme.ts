@@ -101,19 +101,12 @@ export function darkenColor(hex: string, step = BORDER_DARKEN_STEP): string {
   return rgbToHex(nr, ng, nb);
 }
 
-// 卡片底色淡化比例：由外框色向白色混合的百分比。20261204 起卡片颜色页只让用户填外框色
-// （暗色主题的卡底与亮色主题的边框都由它决定），亮色主题的浅色底则按此比例从外框色淡化得到
-export const CARD_BG_TINT_STEP = 8;
-
-// 同色相淡化（向白色混色）：外框色饱和度越高，派生出的浅色底越暖/越明显；非法色值原样返回 20261204 新增
-export function tintColor(hex: string, step = CARD_BG_TINT_STEP): string {
-  if (!isHexColor(hex)) {
-    return hex;
-  }
-  const [r, g, b] = hexToRgb(hex);
-  const ratio = step / 100;
-  const toWhite = (channel: number) => channel * ratio + 255 * (1 - ratio);
-  return rgbToHex(toWhite(r), toWhite(g), toWhite(b));
+// 亮色主题的卡片底色：20261217 起与外框色取同一值（原先按 8% 混白淡化，浅底相对外框色相偏弱、
+// 状态辨识度低）。同色后卡面可能是饱和深底，卡内文字随之按亮度取深字/白字
+// （见 applyCardColors 注入的 --cms-card-*-text）。仍留成独立函数而非页内直接赋值：
+// 派生口径只此一处，日后要改回淡化只动这里
+export function deriveBgColor(border: string): string {
+  return isHexColor(border) ? border.toUpperCase() : border;
 }
 
 // 暗色主题下的卡片底色混色比例：必须与 card-page-mixins.less 的 cms-card-status-frame 中
@@ -144,7 +137,9 @@ function relativeLuminance(hex: string): number {
 
 // 在给定底色上选看得清的文字色：亮底给深字、暗底给白字，非法色值按深字处理。
 // 供卡片颜色页的预览色卡使用：原先预览卡文字取主题正文色，暗色主题下浅色预览卡上是浅色字，看不清 20261204 新增
-// 注：卡片业务页的浅色底在暗色主题下已改成深底（见 card-page-mixins 的 cms-card-status-frame），不依赖本函数
+// 20261217 起也供列表卡片使用：底色改为与外框同色后，applyCardColors 按本函数结果注入
+// --cms-card-*-text，由 card-page-mixins 决定卡内各级文字取它还是继承
+// 注：暗色主题下卡底仍是「外框色 18% 混入深色容器」的深底，文字沿用主题浅色，不经本函数
 export function getReadableTextColor(hex: string): string {
   if (!isHexColor(hex)) {
     return READABLE_TEXT_DARK;
@@ -202,9 +197,12 @@ export function applyCardColors(config: CardColorConfig) {
     if (item.isEnabled) {
       root.style.setProperty(`--cms-card-${state}-bg`, item.color);
       root.style.setProperty(`--cms-card-${state}-border`, item.border);
+      // 同色底可能是饱和深底（如深蓝、深红），文字按底色亮度取白字/深字 20261217 新增,
+      root.style.setProperty(`--cms-card-${state}-text`, getReadableTextColor(item.color));
     } else {
       root.style.setProperty(`--cms-card-${state}-bg`, 'var(--td-bg-color-container)');
       root.style.setProperty(`--cms-card-${state}-border`, 'var(--td-border-level-1-color)');
+      root.style.setProperty(`--cms-card-${state}-text`, 'var(--td-text-color-primary)');
     }
   });
 }
@@ -244,5 +242,6 @@ export function resetCardThemeCache() {
   CARD_COLOR_STATES.forEach((state) => {
     root.style.removeProperty(`--cms-card-${state}-bg`);
     root.style.removeProperty(`--cms-card-${state}-border`);
+    root.style.removeProperty(`--cms-card-${state}-text`);
   });
 }

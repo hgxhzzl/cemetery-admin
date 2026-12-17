@@ -7,11 +7,11 @@ import {
   darkCardBgCss,
   darkenColor,
   DEFAULT_CARD_COLORS,
+  deriveBgColor,
   getReadableTextColor,
   isCardStateEnabled,
   isHexColor,
   normalizeCardColors,
-  tintColor,
 } from '@/utils/cardTheme';
 
 // 切断 @/api/cardColor → @/utils/request → store/router 的模块链，
@@ -57,17 +57,15 @@ describe('cardTheme: 外框派生色', () => {
 });
 
 describe('cardTheme: 底色派生（外框色 → 底色）', () => {
-  it('向白色淡化 8%，结果精确可复算且为合法大写色值', () => {
-    // #00a870 取 8% 混入白色，得到 #EBF8F4
-    expect(tintColor('#00a870')).toBe('#EBF8F4');
-    expect(tintColor('#fca678')).toBe('#FFF8F4');
-    expect(isHexColor(tintColor('#0052D9'))).toBe(true);
+  it('20261217 起底色与外框取同一色，只做十六进制大写归一', () => {
+    // 旧口径是按 8% 混白淡化（#00a870 → #ebf8f4），浅底相对外框色相偏弱、状态辨识度低
+    expect(deriveBgColor('#00a870')).toBe('#00A870');
+    expect(deriveBgColor('#fca678')).toBe('#FCA678');
+    expect(isHexColor(deriveBgColor('#0052D9'))).toBe(true);
   });
 
-  it('步长是混入比例：100 即外框色本身，0 为纯白；非法色值原样返回', () => {
-    expect(tintColor('#00a870', 100)).toBe('#00A870');
-    expect(tintColor('#00a870', 0)).toBe('#FFFFFF');
-    expect(tintColor('not-a-color')).toBe('not-a-color');
+  it('非法色值原样返回，不抛错（由提交前的 isHexColor 校验拦截）', () => {
+    expect(deriveBgColor('not-a-color')).toBe('not-a-color');
   });
 });
 
@@ -92,6 +90,12 @@ describe('cardTheme: 预览卡可读文字色', () => {
 
   it('非法色值按深字处理，不抛错', () => {
     expect(getReadableTextColor('oops')).toBe('#1F1F1F');
+  });
+
+  it('同色底口径下卡面文字色跟随外框亮度：饱和深蓝给白字、浅橙给深字', () => {
+    // 底色不再淡化，深底配深字会看不清，注入的 --cms-card-*-text 由本函数把关
+    expect(getReadableTextColor(deriveBgColor('#0052D9'))).toBe('#FFFFFF');
+    expect(getReadableTextColor(deriveBgColor('#fca678'))).toBe('#1F1F1F');
   });
 });
 

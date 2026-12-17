@@ -672,7 +672,7 @@
     "cardColor": {
       "title": "Card Colors",
       "submit": "Submit Settings",
-      "tip": "Border colors of the five card states, shared by all areas and applied to every card page right after saving. The background color is derived by lightening the border color; the border color entered here drives cards in both light and dark themes.",
+      "tip": "Border colors of the five card states, shared by all areas and applied to every card page right after saving. The background now uses the same color as the border, and card text switches between dark and white by how light that background is; in the dark theme the card background stays a dark mix of the border color into the container.",
       "unsold": "Unsold",
       "reserved": "Reserved",
       "sold": "Sold",

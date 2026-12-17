@@ -6,8 +6,9 @@
           <div class="form-basic-container-title">{{ $t('pages.cardColor.title') }}</div>
           <div class="card-color-tip">{{ $t('pages.cardColor.tip') }}</div>
 
-          <!-- 五态各一行：着色勾选 + 外框色值输入 + 外框矩形 + 底色矩形（底色由外框色按固定比例淡化，只读展示）
-               20261011 新增 20261204 改为只填外框色：暗色主题卡底与亮色主题边框都以它为准，避免只调底色在暗色下不生效的误解 -->
+          <!-- 五态各一行：着色勾选 + 外框色值输入 + 外框矩形 + 底色矩形（底色与外框同色，只读展示）
+               20261011 新增 20261204 改为只填外框色：暗色主题卡底与亮色主题边框都以它为准，避免只调底色在暗色下不生效的误解
+               20261217 修改：亮色主题底色不再淡化，与外框取同一值 -->
           <t-form-item
             v-for="row in formRows"
             :key="row.state"
@@ -82,11 +83,11 @@ import { useSettingStore } from '@/store';
 import {
   CARD_COLOR_STATES,
   darkCardBgCss,
+  deriveBgColor,
   getReadableTextColor,
   isHexColor,
   normalizeCardColors,
   reloadCardColors,
-  tintColor,
 } from '@/utils/cardTheme';
 import { logError } from '@/utils/logger';
 
@@ -130,16 +131,22 @@ const loadData = async () => {
     logError(e);
     config = normalizeCardColors(null);
   }
-  formRows.value = CARD_COLOR_STATES.map((state) => ({ state, ...config[state] }));
+  formRows.value = CARD_COLOR_STATES.map((state) => {
+    const item = config[state];
+    // 存量库值里的底色还是旧的淡化口径，载入时按现行「底色 = 外框同色」重算，
+    // 避免页面展示的底色与实际生效的底色不一致 20261217 新增
+    return { state, ...item, color: deriveBgColor(item.border) };
+  });
 };
 
-// 外框色变化时底色按固定比例向白色淡化：唯一输入项（外框色）同时决定亮色主题的浅底与暗色主题的深底 20261204 修改
+// 外框色变化时底色取同一值（旧口径是按固定比例向白色淡化，20261217 起取消）：
+// 唯一输入项（外框色）同时决定亮色主题的同色底与暗色主题的深底 20261217 修改
 const syncColor = (row: CardColorRow) => {
-  row.color = tintColor(row.border);
+  row.color = deriveBgColor(row.border);
 };
 
 // 当前系统明/暗背景（mode='auto' 时看系统偏好）：配置页的底色展示需与列表卡片同源
-// （明色=外框色淡化的浅底，暗色=外框色混入深色容器的深底）20261204 新增,
+// （明色=与外框同色，暗色=外框色混入深色容器的深底）20261204 新增 20261217 修改,
 const settingStore = useSettingStore();
 const isDarkMode = computed(() => settingStore.displayMode === 'dark');
 
@@ -160,7 +167,7 @@ const sampleStyle = (row: CardColorRow) => {
   }
   return {
     // 暗色主题展示与列表同源的深底（外框色 18% 混入深色容器），文字用白字；
-    // 亮色主题仍是外框色淡化的浅底，文字按底色亮度取深字/白字 20261204 调整
+    // 亮色主题是外框同色底（可能是饱和深底），文字按底色亮度取深字/白字 20261204 调整 20261217 修改
     backgroundColor: isDarkMode.value ? darkCardBgCss(row.border) : row.color,
     borderColor: row.border,
     color: isDarkMode.value ? '#FFFFFF' : getReadableTextColor(row.color),
