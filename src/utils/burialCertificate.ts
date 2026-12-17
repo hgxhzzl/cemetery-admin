@@ -182,12 +182,13 @@ export const buildRoomCardOverlayBHtml = (
 // （nowrap 会合并连续空格致日期变短错位）20260928 修改 20260928 修复
 // 屏幕媒体下隐藏字段（中间页不可见，仅打印预览展示）；CSS 仅支持块注释 20260928 新增
 // 20261217 调整：整页内容左移 0.3cm（≈11.34px）+ 上移 0.2cm（≈7.56px），改用零尺寸平移包裹层实现，
-// 下方各字段坐标仍保持 PB 原换算值（页边距 11px/9px + PB 坐标/4），后续整体微调只改这一处
+// 下方各字段坐标仍保持 PB 原换算值（页边距 11px/9px + PB 坐标/4），后续整体均幅的微调只改这一处；
+// 同日期补校准：整页再下移 0.15cm（≈5.67px）→ top -7.56+5.67=-1.89px（left 不变）
 const ROOM_CARD_OVERLAY_B_STYLE = `
   @page { size: a4; margin: 0; }
   html, body { margin: 0; padding: 0; background: #fff; }
   body { font-family: SimSun, '宋体', serif; color: #000; }
-  .overlay-b-wrap { position: absolute; left: -11.34px; top: -7.56px; }
+  .overlay-b-wrap { position: absolute; left: -11.34px; top: -1.89px; }
   .overlay-b { position: absolute; height: 22px; line-height: 22px; font-size: 17px; white-space: nowrap; }
   .overlay-b--cardman { left: 98px; top: 24px; }
   .overlay-b--relation { left: 161px; top: 66px; }

@@ -112,11 +112,12 @@ describe('burialCertificate: 安葬证打印B 坐标口径', () => {
     expect(html).not.toContain('overlay-b--position-rowseat');
   });
 
-  // 20261217：整页左移 0.3cm（≈11.34px）+ 上移 0.2cm（≈7.56px）
-  // 靠平移包裹层实现，故逐字段坐标不变；正常/合葬两种分支均套了包裹层
+  // 20261217：整页左移 0.3cm（≈11.34px）+ 上移 0.2cm（≈7.56px），同日再下移 0.15cm（≈5.67px）
+  // → top 净 -1.89px（等效上移 0.05cm）；靠平移包裹层实现，故逐字段坐标不变；
+  // 正常/合葬两种分支均套了包裹层
   it('整页偏移由平移包裹层承担，合葬打印同样生效', () => {
     const html = buildRoomCardOverlayBHtml(baseBData);
-    expect(html).toContain('.overlay-b-wrap { position: absolute; left: -11.34px; top: -7.56px; }');
+    expect(html).toContain('.overlay-b-wrap { position: absolute; left: -11.34px; top: -1.89px; }');
     expect(html).toContain('<body><div class="overlay-b-wrap">');
     const joint = buildRoomCardOverlayBHtml(baseBData, 'joint');
     expect(joint).toContain('<body><div class="overlay-b-wrap">');
