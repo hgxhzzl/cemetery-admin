@@ -155,7 +155,7 @@ export const buildReceiptBody = (
       <tr>
         <th>交款金额</th>
         <td class="receipt__value" colspan="3"><span class="receipt__amount-caption">人民币（大写）</span>${formatChineseCurrency(realPrice)}</td>
-        <td class="receipt__value" colspan="2">（小写）${escapeHtml(amountText)}</td>
+        <td class="receipt__value receipt__amount-lower" colspan="2">（小写）${escapeHtml(amountText)}</td>
         <td class="receipt__value receipt__amount-unit">元</td>
       </tr>
       ${positionRow}${adminfeeDateRow}
@@ -218,6 +218,9 @@ const RECEIPT_STYLE = `
   table.receipt__table td.receipt__value { text-align: left; }
   /* 金额行：大写栏自动占余宽（内含“人民币（大写）”标题），小写/元列宽由列组定宽，元列居中同原版式 20260926 修改 */
   table.receipt__table td.receipt__amount-unit { text-align: center; }
+  /* 小写内容整体左移 8px（≈2.1mm）：单元格默认左右内边距 8px 会把“（小写）金额”推右、
+     与大写栏脱节，改用零左内边距让它贴回列分界线（前导全角括号自带字面左侧空白，不会贴线）20261217 新增 */
+  table.receipt__table td.receipt__amount-lower { padding-left: 0; }
   .receipt__amount-caption { color: #333; }
   /* 管理费票据行高 128 PBU=32px（销售票据 160 PBU=40px），起止日期行值居中同 PB 版式 20260926 新增 */
   .receipt--adminfee table.receipt__table th,
