@@ -159,6 +159,10 @@ describe('receipt: 票据内容组装', () => {
     expect(titleRule).toContain('text-align: center;');
     expect(titleRule).not.toContain('100vw');
     expect(titleRule).not.toContain('calc(50%');
+    // 20261217 试打校准：整张票据左移 0.6cm（0.6×37.8≈22.68px），标题在其基础上再左移 0.5cm（≈18.9px），
+    // 均为 position:relative 负 left 的纯视觉平移，容器定宽与居中基准不变
+    expect(titleRule).toContain('left: -18.9px;');
+    expect(html).toMatch(/\.receipt\s*\{\s*position: relative;\s*left: -22\.68px;/);
     expect(html).toMatch(/@media screen\s*\{\s*\.receipt\s*\{\s*display: none;/);
     expect(html).toContain('某某陵园专用票据');
   });

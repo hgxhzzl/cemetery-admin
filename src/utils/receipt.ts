@@ -181,6 +181,8 @@ export const buildReceiptBody = (
 // 列宽/编号位/页脚定宽按同一比例 0.946 等比缩放（行高、字号、纵向间距不动），
 // 下方注里的 PB 原值仅作列分割依据，不再等于生效值；销售/管理费票据共用本样式故同宽
 // 标题居中基准＝表格外框（即 .receipt 容器），不随纸张尺寸变化 20261217 调整
+// 20261217 试打校准：整张票据左移 0.6cm（≈22.68px）、票据名称在其基础上再左移 0.5cm（≈18.9px），
+// 均用 position:relative 的负 left 做纯视觉平移（不改变容器定宽与居中流，子元素不受影响）
 // 屏幕媒体下隐藏票据内容页（不显示中间页），票据仅在打印预览（print 媒体）展示 20260922 新增
 const RECEIPT_STYLE = `
   @page { size: a4; margin: 0; }
@@ -188,8 +190,14 @@ const RECEIPT_STYLE = `
   /* 打印边距复刻 PB print.margin：上 96/1000 英寸≈9px、左右 110/1000 英寸≈11px，票据靠纸左上同 PB 打印 20260926 修改 */
   body { padding: 9px 11px; font-family: SimSun, '宋体', serif; color: #000; }
   /* 容器水平居中，上留白 18px（标题 y=72 PBU）；标题高 27px、至日期行 22px 同 PB 版式 20260926 修改 */
-  /* 宽 671px≈177.6mm：PB 原宽 709px 整页净减 1cm（20261217 调整） */
-  .receipt { width: 671px; margin: 0 auto; padding: 18px 0 0; }
+  /* 宽 671px≈177.6mm：PB 原宽 709px 整页净减 1cm（20261217 调整）；相对定位负 left 整体左移 0.6cm（20261217 试打校准）*/
+  .receipt {
+    position: relative;
+    left: -22.68px;
+    width: 671px;
+    margin: 0 auto;
+    padding: 18px 0 0;
+  }
   /* 票据名称改用黑体（原沿用正文的宋体）：黑体本身即粗笔画无衬线体，不再叠加 700 字重（SimHei 无粗体字重，
      综合描边会让打印机输出发虚），只保留字号与行高 20261217 修改 */
   /* 票据名称的居中基准由“纸张”改回“票据表格”：标题块即 .receipt 容器内的普通块，容器宽等于表格外框宽，
@@ -197,7 +205,10 @@ const RECEIPT_STYLE = `
      原写法（width:100vw + calc(50% - 50vw) 把块顶到纸张缘）在纸张窄于票据宽度或打印缩放时，
      标题块会比文字还窄，文字不再居中而是从块左缘起排、整体向右溢出，实打落点比表格中线偏右约 28px，
      这正是“看着已经写了 center 却还是靠右”的成因 20261217 回退 */
+  /* 名称在整张票据左移基础上再左移 0.5cm（≈18.9px）：只动标题自身的视觉落点，居中基准与块宽不变 20261217 试打校准 */
   .receipt__title {
+    position: relative;
+    left: -18.9px;
     margin: 0 0 22px;
     font-family: SimHei, '黑体', sans-serif;
     font-size: 18pt;
