@@ -152,8 +152,13 @@ describe('receipt: 票据内容组装', () => {
     expect(html.startsWith('<!DOCTYPE html>')).toBe(true);
     expect(html).toContain('<title>票据</title>');
     expect(html).toContain('.receipt__title');
-    // 标题以纸张中线为居中基准（满幅块 + 负左边距），锁定该规则不被误改回容器居中 20261217 新增
-    expect(html).toMatch(/\.receipt__title\s*\{\s*width: 100vw;\s*margin: 0 0 22px calc\(50% - 50vw\);/);
+    // 标题以票据表格外框（=容器宽）为居中基准：锁定普通块 + text-align:center，
+    // 且标题规则内不得再出现 100vw/负左边距的纸张级写法（纸张窄于票据或打印缩放时会让文字向右溢出） 20261217 回退
+    const titleRule = html.match(/\.receipt__title\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(titleRule).toContain('margin: 0 0 22px;');
+    expect(titleRule).toContain('text-align: center;');
+    expect(titleRule).not.toContain('100vw');
+    expect(titleRule).not.toContain('calc(50%');
     expect(html).toMatch(/@media screen\s*\{\s*\.receipt\s*\{\s*display: none;/);
     expect(html).toContain('某某陵园专用票据');
   });
