@@ -27,8 +27,8 @@ import type { AdminfeeFormData, INITIAL_ROOM_DATA } from './constants';
 import { INITIAL_ADMINFEE_DATA } from './constants';
 
 // 管理费形态子视图态：list=列表视图（墓位信息+收款记录列表）/ add=新增收款（空表单）/ modify=修改收款（数据带入）
-// 20261203 新增（口径同 ContactsEditMode）
-export type AdminfeeEditMode = 'list' | 'add' | 'modify';
+// / detail=收款详情（数据带入，整表只读不可修改） 20261203 新增（口径同 ContactsEditMode）20261217 增补 detail
+export type AdminfeeEditMode = 'list' | 'add' | 'modify' | 'detail';
 
 type RoomFormData = typeof INITIAL_ROOM_DATA;
 
@@ -132,6 +132,14 @@ export const useAdminfeeForm = (deps: {
     adminfeeEditMode.value = 'modify';
   };
 
+  // 操作列“详情”：与修改同样回填该收款记录，仅视图态置为 detail——
+  // 页面据此把整表置为只读并隐藏确认提交（返回/票据打印仍可用），字段与布局与修改视图完全一致 20261217 新增
+  const onDetailAdminfeeRecord = (record: AdminfeeModel) => {
+    fillAdminfeeForm(record);
+    feeSubmitted.value = false;
+    adminfeeEditMode.value = 'detail';
+  };
+
   // 表头“新增”：清空收款表单并进入新增视图，保持当前墓位；
   // 开始/结束日期初始值取“墓位信息-结束日期”（上一次管理期到期日，续费从该日接续），两框初始相等；
   // room.endDate 为空时回退 room.startDate（销售提交即按销售日期写入两者，20261212 改锚），
@@ -144,7 +152,7 @@ export const useAdminfeeForm = (deps: {
     adminfeeEditMode.value = 'add';
   };
 
-  // 取消（收款新增/修改视图）：退出并回到列表视图（含收款记录列表）
+  // 取消（收款新增/修改/详情视图）：退出并回到列表视图（含收款记录列表）
   const onCancelAdminfee = () => {
     adminfeeEditMode.value = 'list';
   };
@@ -283,6 +291,7 @@ export const useAdminfeeForm = (deps: {
     refreshAdminfeeStay,
     handleClickAdminfeeAdd,
     onModifyAdminfeeRecord,
+    onDetailAdminfeeRecord,
     onCancelAdminfee,
     onPayePrhoneChange,
     saveAdminfee,

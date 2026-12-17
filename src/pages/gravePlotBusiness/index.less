@@ -265,3 +265,15 @@
     }
   }
 }
+
+// ==================== 管理费收款详情页（整表只读）====================
+// 详情页沿用修改页字段，靠 t-form 的 :disabled 整表置灰；TDesign 禁用态文字取 --td-text-color-disabled
+// 偏浅不利于阅读，这里把输入框/文本域/下拉回显文字恢复主色（口径同 AdminfeeFormView 的 fee-date-locked），
+// 底色仍保留禁用态灰底以区分“可编辑” 20261217 新增
+.base-form-readonly {
+  :deep(.t-input__inner),
+  :deep(.t-textarea__inner),
+  :deep(.t-select__input) {
+    color: var(--td-text-color-primary);
+  }
+}

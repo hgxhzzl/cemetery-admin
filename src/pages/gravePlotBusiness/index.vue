@@ -190,15 +190,23 @@
     <!-- 详情结束 -->
     <!-- 业务登记始（独立实现：点击购墓人标题进入，走 gravePlotBusiness 自有接口与 graveplotbusiness 表，不与墓位销售混用）20260923 修改 -->
     <!-- 业务登记（独立实现）：销售新建无 sale.create、修改销售无 sale.modify 时整表只读，
-         并对应隐藏提交入口（按功能动作授权，不再按 isAccount 区分）20260924 修改 20261023 调整 -->
+         并对应隐藏提交入口（按功能动作授权，不再按 isAccount 区分）20260924 修改 20261023 调整；
+         管理费详情视图（adminfeeEditMode=detail）同样整表只读，仅保留返回/票据打印 20261217 新增 -->
     <div v-if="isCreateShow">
       <t-form
         class="base-form"
+        :class="{ 'base-form-readonly': adminfeeDetailReadOnly }"
         :data="formBusinessData"
         label-align="top"
         required-mark-position="right"
         :label-width="100"
-        :disabled="saleCreateReadOnly || saleModifyReadOnly || reserveCreateReadOnly || reserveModifyReadOnly"
+        :disabled="
+          saleCreateReadOnly ||
+          saleModifyReadOnly ||
+          reserveCreateReadOnly ||
+          reserveModifyReadOnly ||
+          adminfeeDetailReadOnly
+        "
       >
         <div class="form-basic-container">
           <div class="form-basic-item">
@@ -247,9 +255,13 @@
                   <template #endDate="{ row }">
                     {{ formatDate(row.endDate) }}
                   </template>
-                  <!-- 操作列：修改回填表单、删除二次确认后软删该条收款记录并重排剩余管理期 20261203 新增 -->
+                  <!-- 操作列：详情回填表单进只读详情页、修改回填表单、删除二次确认后软删该条收款记录并重排剩余管理期 20261203 新增 20261217 增详情入口；
+                       详情为只读展示，不额外按功能动作控权（口径同其他页详情链接） -->
                   <template #op="{ row }">
                     <div class="record-op-links">
+                      <t-link theme="primary" @click="onDetailAdminfeeRecord(row)">
+                        {{ $t('operate.detail') }}
+                      </t-link>
                       <t-link
                         v-if="canGrave('adminfee', 'modify')"
                         theme="primary"
@@ -418,7 +430,8 @@
                   !saleModifyReadOnly &&
                   !reserveCreateReadOnly &&
                   !reserveModifyReadOnly &&
-                  !certificateSubmitHidden
+                  !certificateSubmitHidden &&
+                  !adminfeeDetailReadOnly
                 "
                 theme="primary"
                 class="form-submit-confirm"
@@ -429,7 +442,8 @@
               </t-button>
 
               <!-- 取消按钮：下葬形态重置表单保持当前墓位（安葬证设置视图除外，由安葬证打印A替代）；
-                   联系人/管理费新增或修改视图退出并回列表视图 20260923 修改 20260924 修改 20260928 修改 20261203 扩展管理费 -->
+                   联系人/管理费新增、修改或详情视图退出并回列表视图 20260923 修改 20260924 修改 20260928 修改 20261203 扩展管理费 20261217 扩展详情；
+                   管理费详情页整表只读，退出属只读操作：显式 :disabled=false 使组件级 disabled 优先于表单级 -->
               <t-button
                 v-if="
                   (formMode === 'buried' && buriedEditMode !== 'certificate') ||
@@ -438,6 +452,7 @@
                 "
                 class="form-submit-cancel"
                 theme="default"
+                :disabled="false"
                 @click="onCancelBuriedOrContacts()"
               >
                 {{ $t('operate.cancel') }}
@@ -1026,6 +1041,7 @@ const {
   loadAdminfeeRecords,
   handleClickAdminfeeAdd,
   onModifyAdminfeeRecord,
+  onDetailAdminfeeRecord,
   onCancelAdminfee,
   onPayePrhoneChange,
   saveAdminfee,
@@ -1051,7 +1067,9 @@ const adminfeeColumns: PrimaryTableCol[] = [
   },
   {
     colKey: 'op',
-    width: 110,
+    // 列宽 110 → 150：行内新增「详情」链接后三个链接（详情/修改/删除）需更宽位置，
+    // 付款人列（唯一自适应列、带 ellipsis）相应收窄 20261217 调整
+    width: 150,
     align: 'center',
     // 操作列加 className/thClassName：供页面 less 去掉本列左边框（TDesign bordered 逐格 border-left 会在此画线）20261203 新增
     className: 'adminfee-col-op',
@@ -1668,6 +1686,9 @@ const reserveModifyReadOnly = computed(
 const certificateSubmitHidden = computed(
   () => formMode.value === 'buried' && buriedEditMode.value === 'certificate' && !canGrave('certificate', 'modify'),
 );
+// 管理费详情只读门控：收款记录详情视图（点操作列“详情”进入）与修改页共用同一套字段，
+// 仅按该判定把整表置为只读并隐藏“确认提交”，返回与票据打印不受影响 20261217 新增
+const adminfeeDetailReadOnly = computed(() => formMode.value === 'adminfee' && adminfeeEditMode.value === 'detail');
 
 // 打印票据：校验付款人与金额后，点击手势内同步打开空白新标签页（原系统页不动），
 // 查询收据配制后把完整票据文档直接写入新标签页并唤起浏览器打印对话框，不经 SPA 页面加载无中间页闪现 20260922 修改
@@ -1829,7 +1850,8 @@ const canSubmitCurrentForm = computed(() => {
     saleCreateReadOnly.value ||
     saleModifyReadOnly.value ||
     reserveCreateReadOnly.value ||
-    reserveModifyReadOnly.value
+    reserveModifyReadOnly.value ||
+    adminfeeDetailReadOnly.value
   ) {
     return false;
   }
