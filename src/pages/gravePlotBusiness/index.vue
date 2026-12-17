@@ -653,7 +653,7 @@ import { t, translate } from '@/locales';
 import { useUserStore } from '@/store';
 import { extractServerError } from '@/utils/apiError';
 import type { RoomCardOverlayBData, RoomCardOverlayData } from '@/utils/burialCertificate';
-import { buildRoomCardOverlayBHtml, buildRoomCardOverlayHtml } from '@/utils/burialCertificate';
+import { buildRegionPrintText, buildRoomCardOverlayBHtml, buildRoomCardOverlayHtml } from '@/utils/burialCertificate';
 import { getCardStatusClass, isSold, isUnsold } from '@/utils/cardStatus';
 import { isCardStateEnabled } from '@/utils/cardTheme';
 import { formatDate } from '@/utils/date';
@@ -1755,7 +1755,8 @@ const openOverlayPrintWindow = (html: string) => {
 const printBurialCertA = () => {
   // 墓位位置三段取值口径同管理费短信的 concat(room.region, room.park, room.xyNumber)，直连不加空格 20261217 新增
   // 拆两行打印：第一行只放区域名，第二行放园区+位置编号（区域名可达十余字，单行放不下）20261217 拆行
-  const regionText = String(formRoomData.value.region ?? '').trim();
+  // 第一行区域名按预印纸习惯补后缀（九泉山→九泉山公墓、龙凤坡→龙凤坡陵园，其余原样）20261217 补后缀
+  const regionText = buildRegionPrintText(String(formRoomData.value.region ?? ''));
   const parkText = String(formRoomData.value.park ?? '').trim();
   const xyNumberText = String(formRoomData.value.xyNumber ?? '').trim();
   const data: RoomCardOverlayData = {
@@ -1789,13 +1790,12 @@ const printBurialCertB = () => {
     address: String(formCertData.value.homeAddress ?? '').trim(),
     usernamea: String(formCertData.value.deceasedA ?? '').trim(),
     dateazrq: azDate.format('YYYY  MM   DD'),
-    // 墓位位置行拆两段：园区名右对齐自适应；排座号段左端锚定（排号右缘与安葬日期
-    // mm 两位右缘对齐，对齐计算在工具样式内）；“排”“号”两字预印纸已印好，
-    // 套打不重复打字但用全角空格（\u3000，宋体下与汉字等宽）占位 20260928 新增 20260928 修改
+    // 墓位位置行拆三段：园区名右对齐自适应；排号与序号分开传入，各自居中到安葬日期的
+    // 月/日数字中心（对齐计算在工具样式内）；“排”“号”两字预印纸已印好，
+    // 不再用全角空格占位 20260928 新增 20260928 修改 20261217 拆段居中对齐
     park: String(formRoomData.value.park ?? '').trim(),
-    rowSeat: `${numToChinese(String(formRoomData.value.yNum ?? ''))}\u3000${numToChinese(
-      String(formRoomData.value.xNum ?? ''),
-    )}\u3000`,
+    rowNumber: numToChinese(String(formRoomData.value.yNum ?? '')),
+    seatNumber: numToChinese(String(formRoomData.value.xNum ?? '')),
     datehzrq: hzDate.format('YYYY  MM   DD'),
     usernameb: String(formCertData.value.deceasedB ?? '').trim(),
     usernamec: String(formCertData.value.deceasedC ?? '').trim(),

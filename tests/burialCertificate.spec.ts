@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { RoomCardOverlayBData, RoomCardOverlayData } from '@/utils/burialCertificate';
-import { buildRoomCardOverlayBHtml, buildRoomCardOverlayHtml } from '@/utils/burialCertificate';
+import { buildRegionPrintText, buildRoomCardOverlayBHtml, buildRoomCardOverlayHtml } from '@/utils/burialCertificate';
 
 // 安葬证为预印纸套打，字段按固定坐标落位；这里锁定的是"内容口径 + 坐标常量"，
 // 实际是否压在预留栏上仍靠人工比对打印预览 20261217 新增
@@ -60,6 +60,22 @@ describe('burialCertificate: 安葬证打印A 字段组装', () => {
   });
 });
 
+// 20261217 新增：预印证书纸的区域栏习惯带“公墓/陵园”字样，库里只存短名，按短名补后缀
+// （表内只包含已确认的两个区域名，新增园区时在此追加一行即可）
+describe('burialCertificate: 打印A 第一行区域名补后缀', () => {
+  it('九泉山补“公墓”、龙凤坡补“陵园”', () => {
+    expect(buildRegionPrintText('九泉山')).toBe('九泉山公墓');
+    expect(buildRegionPrintText('龙凤坡')).toBe('龙凤坡陵园');
+  });
+
+  it('表外区域名与已带后缀的名称原样输出，空白不参与拼接', () => {
+    expect(buildRegionPrintText('南山')).toBe('南山');
+    expect(buildRegionPrintText('九泉山公墓')).toBe('九泉山公墓');
+    expect(buildRegionPrintText('  九泉山  ')).toBe('九泉山公墓');
+    expect(buildRegionPrintText('')).toBe('');
+  });
+});
+
 describe('burialCertificate: 安葬证打印B 坐标口径', () => {
   const baseBData = {
     cardman: '李持证人',
@@ -69,7 +85,8 @@ describe('burialCertificate: 安葬证打印B 坐标口径', () => {
     usernamea: '王安葬者',
     dateazrq: '2026  12   01',
     park: '佑福',
-    rowSeat: '一\u3000二\u3000',
+    rowNumber: '二',
+    seatNumber: '十二',
     datehzrq: '2026  12   02',
     usernameb: '乙',
     usernamec: '丙',
@@ -81,6 +98,18 @@ describe('burialCertificate: 安葬证打印B 坐标口径', () => {
     expect(html).toContain('.overlay-b--cardman { left: 98px; top: 24px; }');
     expect(html).toContain('.overlay-b--dateazrq { left: 122px; top: 271px;');
     expect(html).toContain('李持证人');
+  });
+
+  // 20261217 调整：排号与序号拆为两个定宽居中盒（盒宽 39px），中心分别对齐安葬日期的
+  // 月/日数字中心（dateazrq 左缘 122px，17px 宋体下数字与半角空格各 8.5px
+  // → 月占 [173,190] 中心 181.5，日占 [215.5,233] 中心 224.25）
+  it('排号居中到月份数字中心，序号居中到日子数字中心', () => {
+    const html = buildRoomCardOverlayBHtml(baseBData);
+    expect(html).toContain('<span class="overlay-b overlay-b--position-row">二</span>');
+    expect(html).toContain('<span class="overlay-b overlay-b--position-seat">十二</span>');
+    expect(html).toContain('.overlay-b--position-row { left: 162px; top: 236px; width: 39px;');
+    expect(html).toContain('.overlay-b--position-seat { left: 204.75px; top: 236px; width: 39px;');
+    expect(html).not.toContain('overlay-b--position-rowseat');
   });
 
   // 20261217：整页左移 0.3cm（≈11.34px）+ 上移 0.2cm（≈7.56px）

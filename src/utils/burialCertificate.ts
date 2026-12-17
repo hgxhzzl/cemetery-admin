@@ -22,11 +22,25 @@ export interface RoomCardOverlayData {
   dateoperate: string;
   // 墓位编号（原 room_card.cardno，20261003 随 room 列重命名为 serialNo）
   serialNo: string;
-  // 位置第一行：墓位区域 region（预印纸无对应预留栏，位置内容长时单占一行）20261217 新增 20261217 拆行
+  // 位置第一行：墓位区域 region（预印纸无对应预留栏，位置内容长时单占一行；打印前经
+  // buildRegionPrintText 补“公墓/陵园”后缀）20261217 新增 20261217 拆行 20261217 补后缀
   region: string;
   // 位置第二行：园区 + 位置编号（park + xyNumber 直连，口径同管理费短信）20261217 拆行
   parkPosition: string;
 }
+
+// 打印A 第一行（墓位区域）的补后缀表：预印证书纸的区域栏习惯带上“公墓/陵园”字样，
+// 而墓位区域只存短名，故按短名补全；不在表内的区域名原样打印（已带后缀的短名不会命中，不会重复追加）20261217 新增
+const REGION_PRINT_SUFFIX: Record<string, string> = {
+  九泉山: '公墓',
+  龙凤坡: '陵园',
+};
+
+// 组装打印A 第一行文本：trim 后查表补后缀（页面组装数据时调用，保持套打字段传入即打印的口径）20261217 新增
+export const buildRegionPrintText = (region: string) => {
+  const text = String(region ?? '').trim();
+  return `${text}${REGION_PRINT_SUFFIX[text] ?? ''}`;
+};
 
 // 组装安葬证套打文档（含内联样式）：字段绝对定位填入预印纸 20260928 新增
 export const buildRoomCardOverlayHtml = (data: RoomCardOverlayData) => {
@@ -93,10 +107,12 @@ export interface RoomCardOverlayBData {
   usernamea: string;
   // 安葬日期（原 room_card.dateazrq，yyyy  mm   dd 格式）
   dateazrq: string;
-  // 墓位位置行拆两段（原 PB y=908 四段 text）：园区名（右对齐自适应）与
-  // 排座号段（左端锚定，排号右缘与安葬日期 mm 两位右缘对齐）20260928 修改
+  // 墓位位置行拆三段（原 PB y=908 四段 text）：园区名（右对齐自适应）+ 排号 + 序号；
+  // 排号与序号各自居中到安葬日期的“月”与“日”数字中心（“排”“号”两字预印纸已印好）
+  // 20260928 修改 20261217 拆段居中对齐
   park: string;
-  rowSeat: string;
+  rowNumber: string;
+  seatNumber: string;
   // 合葬日期（原 room_card.datehzrq，yyyy  mm   dd 格式）：仅合葬打印显示于下葬日期
   // 正下方，空值回退当天 20260928 新增 20260928 修改
   datehzrq: string;
@@ -147,16 +163,19 @@ export const buildRoomCardOverlayBHtml = (
   <span class="overlay-b overlay-b--address">${escapeHtml(data.address)}</span>
   <span class="overlay-b overlay-b--usernamea">${escapeHtml(data.usernamea)}</span>
   <span class="overlay-b overlay-b--position-park">${escapeHtml(data.park)}</span>
-  <span class="overlay-b overlay-b--position-rowseat">${escapeHtml(data.rowSeat)}</span>
+  <span class="overlay-b overlay-b--position-row">${escapeHtml(data.rowNumber)}</span>
+  <span class="overlay-b overlay-b--position-seat">${escapeHtml(data.seatNumber)}</span>
   <span class="overlay-b overlay-b--dateazrq">${escapeHtml(data.dateazrq)}</span>${hzField}${bcdFields}
 </div></body></html>`;
 };
 
 // 安葬证套打B样式：坐标换算同 A（页边距 11px/9px + PB 坐标/4）；
 // company/address 为 PB font.height=-9 → 11px，位置行为 -10 → 13px，其余 -13 → 17px；
-// 位置行拆两段：排座号段左端锚定 177px——安葬日期 17px 数字半宽 8.5px，
-// "2008"+两空格后 "07" 占 [173,190]，排号 13px 宽故 left=190-13，排号右缘与
-// "07" 右缘重合；园区名段右对齐固定右缘，过长向左溢出（nowrap+text-align:right）20260928 修改
+// 位置行拆三段：园区名段右对齐固定右缘，过长向左溢出（nowrap+text-align:right）20260928 修改；
+// 排号/序号段改为各自定宽居中盒（盒宽 39px≈三个 13px 汉字，单字与多字都落在同一中心）——
+// 锚点取安葬日期的月/日数字中心（dateazrq left 122px、17px 宋体下数字与半角空格各 8.5px：
+// "yyyy"+两空格后 mm 占 [173,190] 中心 181.5，三空格后 dd 占 [215.5,233] 中心 224.25）
+// → 排号盒 left=181.5-19.5=162，序号盒 left=224.25-19.5=204.75（两盒不重叠）20261217 调整
 // 安葬者B/C/D（D上C中B下，PB 原顺序）：字号 11px 同住址；行高 11px 紧贴无空白行距；
 // 左缘 215.5px 对齐下葬日期日“10”左缘（122+11×8.5）；三行占 [184,217] 中心 200px，
 // 与安葬者A（[189,211] 中心 200px）上下居中对齐；日期字段 white-space:pre 保留多空格
@@ -176,7 +195,8 @@ const ROOM_CARD_OVERLAY_B_STYLE = `
   .overlay-b--address { left: 107px; top: 152px; font-size: 11px; }
   .overlay-b--usernamea { left: 107px; top: 189px; }
   .overlay-b--position-park { left: 73px; top: 236px; width: 78px; height: 15px; line-height: 15px; font-size: 13px; text-align: right; }
-  .overlay-b--position-rowseat { left: 177px; top: 236px; height: 15px; line-height: 15px; font-size: 13px; }
+  .overlay-b--position-row { left: 162px; top: 236px; width: 39px; height: 15px; line-height: 15px; font-size: 13px; text-align: center; }
+  .overlay-b--position-seat { left: 204.75px; top: 236px; width: 39px; height: 15px; line-height: 15px; font-size: 13px; text-align: center; }
   .overlay-b--dateazrq { left: 122px; top: 271px; white-space: pre; }
   .overlay-b--usernamed { left: 215.5px; top: 184px; height: 11px; line-height: 11px; font-size: 11px; }
   .overlay-b--usernamec { left: 215.5px; top: 195px; height: 11px; line-height: 11px; font-size: 11px; }
