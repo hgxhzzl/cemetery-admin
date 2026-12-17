@@ -14,7 +14,7 @@ import { escapeHtml } from '@/utils/receipt';
 // 字段坐标 = 页边距 + PB 坐标/4；字号 13pt ≈ 17px，行高 88 PBU = 22px
 // ============================================================
 
-// 安葬证套打数据：页面组装后传入（对应原 room_card 表三列）20260928 新增
+// 安葬证套打数据：页面组装后传入（对应原 room_card 表三列 + 20261217 新增位置行）20260928 新增
 export interface RoomCardOverlayData {
   // 经办人（原 room_card.operate）
   operate: string;
@@ -22,13 +22,19 @@ export interface RoomCardOverlayData {
   dateoperate: string;
   // 墓位编号（原 room_card.cardno，20261003 随 room 列重命名为 serialNo）
   serialNo: string;
+  // 墓位位置（区域 + 园区 + 位置编号拼装）：打印在经办人上方一行，预印纸无对应预留栏 20261217 新增
+  position: string;
 }
 
-// 组装安葬证套打文档（含内联样式）：三字段绝对定位填入预印纸 20260928 新增
+// 组装安葬证套打文档（含内联样式）：字段绝对定位填入预印纸 20260928 新增
 export const buildRoomCardOverlayHtml = (data: RoomCardOverlayData) => {
   // 字段坐标（页边距 11px/9px + PB 坐标/4）：
   // operate x=1733,y=532 → 444px,142px；dateoperate x=1751,y=1052 → 449px,272px；serialNo x=1751,y=1224 → 449px,315px 20260928 新增
+  // 20261217 调整：PB 三字段整体左移 1cm（打印下 1px=1/96 英寸，1cm≈37.8px）→ 406px/411px/411px；
+  // 新增位置行 top 先取紧贴经办人上方一行（142-22=120px），按套打试打结果上移 0.5cm（≈19px）→ 101px；
+  // left 先同经办人 406px，再左移 2cm（≈76px）→ 330px
   return `<!DOCTYPE html><html><head><meta charset="utf-8" /><title>安葬证打印</title><style>${ROOM_CARD_OVERLAY_STYLE}</style></head><body>
+  <span class="overlay-field overlay-field--position">${escapeHtml(data.position)}</span>
   <span class="overlay-field overlay-field--operate">${escapeHtml(data.operate)}</span>
   <span class="overlay-field overlay-field--dateoperate">${escapeHtml(data.dateoperate)}</span>
   <span class="overlay-field overlay-field--serialNo">${escapeHtml(data.serialNo)}</span>
@@ -37,14 +43,17 @@ export const buildRoomCardOverlayHtml = (data: RoomCardOverlayData) => {
 
 // 安葬证套打样式：@page 零边距使字段从纸张左上角定位（坐标已含原打印页边距），
 // 屏幕媒体下隐藏字段（中间页不可见，仅打印预览展示）；CSS 仅支持块注释 20260928 新增
+// 20261217 调整：PB 三字段 left 整体减 37.8px（≈1cm）且 top 不变（只改水平位置）；
+// 位置行坐标按套打试打逐步校准，当前 left 330px / top 101px
 const ROOM_CARD_OVERLAY_STYLE = `
   @page { size: a4; margin: 0; }
   html, body { margin: 0; padding: 0; background: #fff; }
   body { font-family: SimSun, '宋体', serif; color: #000; }
   .overlay-field { position: absolute; height: 22px; line-height: 22px; font-size: 17px; white-space: nowrap; }
-  .overlay-field--operate { left: 444px; top: 142px; }
-  .overlay-field--dateoperate { left: 449px; top: 272px; white-space: pre; }
-  .overlay-field--serialNo { left: 449px; top: 315px; }
+  .overlay-field--position { left: 330px; top: 101px; }
+  .overlay-field--operate { left: 406px; top: 142px; }
+  .overlay-field--dateoperate { left: 411px; top: 272px; white-space: pre; }
+  .overlay-field--serialNo { left: 411px; top: 315px; }
   @media screen {
     .overlay-field { visibility: hidden; }
   }
@@ -113,11 +122,11 @@ export const buildRoomCardOverlayBHtml = (
           : '';
   // 合葬打印：仅安葬者（按分位）+ 合葬日期，其它内容隐藏 20260928 修改
   if (type === 'joint') {
-    return `<!DOCTYPE html><html><head><meta charset="utf-8" /><title>安葬证打印</title><style>${ROOM_CARD_OVERLAY_B_STYLE}</style></head><body>${hzField}${bcdFields}
+    return `<!DOCTYPE html><html><head><meta charset="utf-8" /><title>安葬证打印</title><style>${ROOM_CARD_OVERLAY_B_STYLE}</style></head><body><div class="overlay-b-wrap">${hzField}${bcdFields}</div>
 </body></html>`;
   }
-  // 正常打印：全字段 + 合葬日期 20260928 修改
-  return `<!DOCTYPE html><html><head><meta charset="utf-8" /><title>安葬证打印</title><style>${ROOM_CARD_OVERLAY_B_STYLE}</style></head><body>
+  // 正常打印：全字段 + 合葬日期 20260928 修改（20261217 外套平移包裹层做整页偏移）
+  return `<!DOCTYPE html><html><head><meta charset="utf-8" /><title>安葬证打印</title><style>${ROOM_CARD_OVERLAY_B_STYLE}</style></head><body><div class="overlay-b-wrap">
   <span class="overlay-b overlay-b--cardman">${escapeHtml(data.cardman)}</span>
   <span class="overlay-b overlay-b--relation">${escapeHtml(data.relation)}</span>
   <span class="overlay-b overlay-b--company">${escapeHtml(data.company)}</span>
@@ -126,7 +135,7 @@ export const buildRoomCardOverlayBHtml = (
   <span class="overlay-b overlay-b--position-park">${escapeHtml(data.park)}</span>
   <span class="overlay-b overlay-b--position-rowseat">${escapeHtml(data.rowSeat)}</span>
   <span class="overlay-b overlay-b--dateazrq">${escapeHtml(data.dateazrq)}</span>${hzField}${bcdFields}
-</body></html>`;
+</div></body></html>`;
 };
 
 // 安葬证套打B样式：坐标换算同 A（页边距 11px/9px + PB 坐标/4）；
@@ -139,10 +148,13 @@ export const buildRoomCardOverlayBHtml = (
 // 与安葬者A（[189,211] 中心 200px）上下居中对齐；日期字段 white-space:pre 保留多空格
 // （nowrap 会合并连续空格致日期变短错位）20260928 修改 20260928 修复
 // 屏幕媒体下隐藏字段（中间页不可见，仅打印预览展示）；CSS 仅支持块注释 20260928 新增
+// 20261217 调整：整页内容左移 0.3cm（≈11.34px）+ 上移 0.2cm（≈7.56px），改用零尺寸平移包裹层实现，
+// 下方各字段坐标仍保持 PB 原换算值（页边距 11px/9px + PB 坐标/4），后续整体微调只改这一处
 const ROOM_CARD_OVERLAY_B_STYLE = `
   @page { size: a4; margin: 0; }
   html, body { margin: 0; padding: 0; background: #fff; }
   body { font-family: SimSun, '宋体', serif; color: #000; }
+  .overlay-b-wrap { position: absolute; left: -11.34px; top: -7.56px; }
   .overlay-b { position: absolute; height: 22px; line-height: 22px; font-size: 17px; white-space: nowrap; }
   .overlay-b--cardman { left: 98px; top: 24px; }
   .overlay-b--relation { left: 161px; top: 66px; }

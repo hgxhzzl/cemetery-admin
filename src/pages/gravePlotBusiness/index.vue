@@ -1726,16 +1726,22 @@ const openOverlayPrintWindow = (html: string) => {
   return undefined;
 };
 
-// 安葬证打印A（套打）：预印证书纸固定版式，按原 PB d_room_card_print 位置填三个字段——
+// 安葬证打印A（套打）：预印证书纸固定版式，按原 PB d_room_card_print 位置填字段——
 // 经办人取当前登录用户（原 room_card.operate）、发证日期取当天（原 dateoperate，yyyy mm dd）、
 // 编号取当前墓位 serialNo；打印模式单选（printCertType）当前两种模式内容一致，
 // 合葬打印差异版式后续接入时在此分支处理 20260928 新增
+// 20261217 调整：整页打印内容左移 1cm，并在经办人上方新增一行墓位位置（区域+园区+位置编号）
 const printBurialCertA = () => {
+  // 墓位位置三段取值口径同管理费短信的 concat(room.region, room.park, room.xyNumber)，直连不加空格 20261217 新增
+  const regionText = String(formRoomData.value.region ?? '').trim();
+  const parkText = String(formRoomData.value.park ?? '').trim();
+  const xyNumberText = String(formRoomData.value.xyNumber ?? '').trim();
   const data: RoomCardOverlayData = {
     operate: String(userStore.userName ?? '').trim(),
     // 原 PB editmask "yyyy  mm dd"：年月日空格分隔 20260928 新增
     dateoperate: dayjs().format('YYYY  MM DD'),
     serialNo: String(formRoomData.value.serialNo ?? '').trim(),
+    position: `${regionText}${parkText}${xyNumberText}`,
   };
   openOverlayPrintWindow(buildRoomCardOverlayHtml(data));
 };
