@@ -76,6 +76,12 @@ describe('receipt: 票据内容组装', () => {
     expect(body).not.toContain('<b>甲</b>专用票据');
   });
 
+  // 前导空格不会被浏览器的行尾空白规则折叠，会把居中的标题整体推右，故拼接前统一 trim 20261217 新增
+  it('配制前缀首尾空白（含全角空格）不参与标题拼接', () => {
+    const body = buildReceiptBody(baseData, { ...config, prefix: '　某某陵园 ' }, 'sale');
+    expect(body).toContain('<h1 class="receipt__title">某某陵园专用票据</h1>');
+  });
+
   it('票据编号 = 创建日期 yyyymm + 墓位编号', () => {
     expect(buildReceiptBody(baseData, config)).toContain('No：202609A012');
   });
@@ -146,6 +152,8 @@ describe('receipt: 票据内容组装', () => {
     expect(html.startsWith('<!DOCTYPE html>')).toBe(true);
     expect(html).toContain('<title>票据</title>');
     expect(html).toContain('.receipt__title');
+    // 标题以纸张中线为居中基准（满幅块 + 负左边距），锁定该规则不被误改回容器居中 20261217 新增
+    expect(html).toMatch(/\.receipt__title\s*\{\s*width: 100vw;\s*margin: 0 0 22px calc\(50% - 50vw\);/);
     expect(html).toMatch(/@media screen\s*\{\s*\.receipt\s*\{\s*display: none;/);
     expect(html).toContain('某某陵园专用票据');
   });

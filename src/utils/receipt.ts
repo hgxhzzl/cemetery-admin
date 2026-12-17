@@ -90,8 +90,9 @@ export const buildReceiptBody = (
   // 票据编号 = 创建日期 yyyymm + 墓位编号，创建日期为空时回退当天日期 20260926 修改
   const serialDate = data.createDate ? dayjs(data.createDate).format('YYYYMM') : dayjs().format('YYYYMM');
   const serialText = `${serialDate}${String(data.serialNo ?? '').trim()}`;
-  // 标题 = 收据配制前缀 + 票据名（销售“专用票据”/管理费“管理费票据”）20260922 修改
-  const titleText = `${escapeHtml(config.prefix)}${kind === 'adminfee' ? '管理费票据' : '专用票据'}`;
+  // 标题 = 收据配制前缀 + 票据名（销售“专用票据”/管理费“管理费票据”）；
+  // 前缀去首尾空白再拼接，配制里误留的前导空格会把居中的标题整体推右 20260922 修改 20261217 加 trim
+  const titleText = `${escapeHtml(config.prefix.trim())}${kind === 'adminfee' ? '管理费票据' : '专用票据'}`;
   // 墓位位置行六栏（园区名称/区/排号汉字/排/座号汉字/号）直接占用外层七列网格后六列：栏数与分隔线同原系统专用票据版式 20260926 修改
   const positionRow = `
       <tr>
@@ -190,8 +191,12 @@ const RECEIPT_STYLE = `
   .receipt { width: 671px; margin: 0 auto; padding: 18px 0 0; }
   /* 票据名称改用黑体（原沿用正文的宋体）：黑体本身即粗笔画无衬线体，不再叠加 700 字重（SimHei 无粗体字重，
      综合描边会让打印机输出发虚），只保留字号与行高 20261217 修改 */
+  /* 居中基准由“票据容器”改为“纸张”：块宽顶到纸张左右缘（打印下 100vw 等于 @page 页宽），
+     再用 calc(50% - 50vw) 的负左边距抵掉容器自身的水平偏移，落点恒为纸张中线，
+     不再随容器宽度或 body 左右内边距是否对称而漂移 20261217 修改 */
   .receipt__title {
-    margin: 0 0 22px;
+    width: 100vw;
+    margin: 0 0 22px calc(50% - 50vw);
     font-family: SimHei, '黑体', sans-serif;
     font-size: 18pt;
     font-weight: 400;
