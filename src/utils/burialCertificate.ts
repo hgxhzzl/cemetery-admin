@@ -22,8 +22,10 @@ export interface RoomCardOverlayData {
   dateoperate: string;
   // 墓位编号（原 room_card.cardno，20261003 随 room 列重命名为 serialNo）
   serialNo: string;
-  // 墓位位置（区域 + 园区 + 位置编号拼装）：打印在经办人上方一行，预印纸无对应预留栏 20261217 新增
-  position: string;
+  // 位置第一行：墓位区域 region（预印纸无对应预留栏，位置内容长时单占一行）20261217 新增 20261217 拆行
+  region: string;
+  // 位置第二行：园区 + 位置编号（park + xyNumber 直连，口径同管理费短信）20261217 拆行
+  parkPosition: string;
 }
 
 // 组装安葬证套打文档（含内联样式）：字段绝对定位填入预印纸 20260928 新增
@@ -33,24 +35,32 @@ export const buildRoomCardOverlayHtml = (data: RoomCardOverlayData) => {
   // 20261217 调整：PB 三字段整体左移 1cm（打印下 1px=1/96 英寸，1cm≈37.8px）→ 406px/411px/411px；
   // 新增位置行 top 先取紧贴经办人上方一行（142-22=120px），按套打试打结果上移 0.5cm（≈19px）→ 101px；
   // left 先同经办人 406px，再左移 2cm（≈76px）→ 330px
-  return `<!DOCTYPE html><html><head><meta charset="utf-8" /><title>安葬证打印</title><style>${ROOM_CARD_OVERLAY_STYLE}</style></head><body>
-  <span class="overlay-field overlay-field--position">${escapeHtml(data.position)}</span>
+  // 20261217 拆行：位置内容较长（区域名可达十余字）单行放不下，改为两行——
+  // 第一行 region（沿用原坐标 330/101），第二行 park+xyNumber（left 同行，top 按行高 22px 下移到 123，
+  // 仍高于经办人 142），其余字段坐标不变 20261217 拆行
+  // 20261217 调整：全部字段整体下移 0.2cm（≈7.56px），改用零尺寸平移包裹层实现，各字段坐标不动（口径同打印B）
+  return `<!DOCTYPE html><html><head><meta charset="utf-8" /><title>安葬证打印</title><style>${ROOM_CARD_OVERLAY_STYLE}</style></head><body><div class="overlay-a-wrap">
+  <span class="overlay-field overlay-field--position-region">${escapeHtml(data.region)}</span>
+  <span class="overlay-field overlay-field--position-park">${escapeHtml(data.parkPosition)}</span>
   <span class="overlay-field overlay-field--operate">${escapeHtml(data.operate)}</span>
   <span class="overlay-field overlay-field--dateoperate">${escapeHtml(data.dateoperate)}</span>
   <span class="overlay-field overlay-field--serialNo">${escapeHtml(data.serialNo)}</span>
-</body></html>`;
+</div></body></html>`;
 };
 
 // 安葬证套打样式：@page 零边距使字段从纸张左上角定位（坐标已含原打印页边距），
 // 屏幕媒体下隐藏字段（中间页不可见，仅打印预览展示）；CSS 仅支持块注释 20260928 新增
 // 20261217 调整：PB 三字段 left 整体减 37.8px（≈1cm）且 top 不变（只改水平位置）；
-// 位置行坐标按套打试打逐步校准，当前 left 330px / top 101px
+// 位置行坐标按套打试打逐步校准，拆两行后第一行 left 330px / top 101px，第二行 left 330px / top 123px；
+// 整体下移 0.2cm 由平移包裹层承担（1cm≈37.8px → 7.56px），后续整体微调只改这一处
 const ROOM_CARD_OVERLAY_STYLE = `
   @page { size: a4; margin: 0; }
   html, body { margin: 0; padding: 0; background: #fff; }
   body { font-family: SimSun, '宋体', serif; color: #000; }
+  .overlay-a-wrap { position: absolute; left: 0; top: 7.56px; }
   .overlay-field { position: absolute; height: 22px; line-height: 22px; font-size: 17px; white-space: nowrap; }
-  .overlay-field--position { left: 330px; top: 101px; }
+  .overlay-field--position-region { left: 330px; top: 101px; }
+  .overlay-field--position-park { left: 330px; top: 123px; }
   .overlay-field--operate { left: 406px; top: 142px; }
   .overlay-field--dateoperate { left: 411px; top: 272px; white-space: pre; }
   .overlay-field--serialNo { left: 411px; top: 315px; }

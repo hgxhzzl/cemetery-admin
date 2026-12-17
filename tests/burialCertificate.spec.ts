@@ -9,31 +9,47 @@ const baseData = {
   operate: '张经办',
   dateoperate: '2026  12 17',
   serialNo: 'A012',
-  position: '南山佑福1排2号',
+  region: '南山',
+  parkPosition: '佑福1排2号',
 } satisfies RoomCardOverlayData;
 
 describe('burialCertificate: 安葬证打印A 字段组装', () => {
-  it('位置行随四字段输出，且排在经办人之前', () => {
+  // 20261217 拆行：位置内容不再单行拼接，第一行只放区域，第二行放园区+位置编号
+  it('位置拆两行输出，且都排在经办人之前', () => {
     const html = buildRoomCardOverlayHtml(baseData);
-    expect(html).toContain('<span class="overlay-field overlay-field--position">南山佑福1排2号</span>');
-    expect(html.indexOf('overlay-field--position')).toBeLessThan(html.indexOf('overlay-field--operate'));
+    expect(html).toContain('<span class="overlay-field overlay-field--position-region">南山</span>');
+    expect(html).toContain('<span class="overlay-field overlay-field--position-park">佑福1排2号</span>');
+    expect(html.indexOf('overlay-field--position-park')).toBeLessThan(html.indexOf('overlay-field--operate'));
+    expect(html.indexOf('overlay-field--position-region')).toBeLessThan(html.indexOf('overlay-field--position-park'));
   });
 
   it('位置行同样走转义，拼装内容不能注入文档', () => {
-    const html = buildRoomCardOverlayHtml({ ...baseData, position: '<b>甲</b>' });
+    const html = buildRoomCardOverlayHtml({ ...baseData, region: '<b>甲</b>', parkPosition: '<i>乙</i>' });
     expect(html).toContain('&lt;b&gt;甲&lt;/b&gt;');
+    expect(html).toContain('&lt;i&gt;乙&lt;/i&gt;');
     expect(html).not.toContain('<b>甲</b>');
+    expect(html).not.toContain('<i>乙</i>');
   });
 
-  // 20261217：PB 三字段整体左移 1cm（1cm≈37.8px）；位置行单独校准：top 120→上移 0.5cm=101，left 406→左移 2cm=330
-  it('坐标为左移后的 406/411，位置行 left=330 / top=101', () => {
+  // 20261217：PB 三字段整体左移 1cm（1cm≈37.8px）；位置行单独校准：top 120→上移 0.5cm=101，left 406→左移 2cm=330；
+  // 拆两行后第二行按行高 22px 下移到 top=123（仍高于经办人 142）
+  it('坐标为左移后的 406/411，位置两行 left=330 / top=101与123', () => {
     const html = buildRoomCardOverlayHtml(baseData);
-    expect(html).toContain('.overlay-field--position { left: 330px; top: 101px; }');
+    expect(html).toContain('.overlay-field--position-region { left: 330px; top: 101px; }');
+    expect(html).toContain('.overlay-field--position-park { left: 330px; top: 123px; }');
     expect(html).toContain('.overlay-field--operate { left: 406px; top: 142px; }');
     expect(html).toContain('.overlay-field--dateoperate { left: 411px; top: 272px;');
     expect(html).toContain('.overlay-field--serialNo { left: 411px; top: 315px; }');
     expect(html).not.toContain('444px');
     expect(html).not.toContain('449px');
+  });
+
+  // 20261217 调整：全部字段整体下移 0.2cm（1cm≈37.8px → 7.56px），用零尺寸平移包裹层实现，
+  // 字段自身坐标保持 PB 换算值不变（口径同打印B）
+  it('整体下移 0.2cm 由包裹层承担，字段坐标不被改写', () => {
+    const html = buildRoomCardOverlayHtml(baseData);
+    expect(html).toContain('<div class="overlay-a-wrap">');
+    expect(html).toContain('.overlay-a-wrap { position: absolute; left: 0; top: 7.56px; }');
   });
 
   it('屏幕媒体下隐藏字段（中间页不可见，仅打印预览展示）', () => {
