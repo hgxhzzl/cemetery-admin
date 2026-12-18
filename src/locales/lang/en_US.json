@@ -827,6 +827,8 @@
       "contactsIDCardPlaceholder": "please enter contact ID card",
       "select": "Select",
       "selectContactTitle": "Select Contact",
+      "selectDeceasedTitle": "Select Deceased",
+      "noBuriedRecord": "No burial records for this grave",
       "noContact": "No contacts for this grave",
       "realPrice": "Paid Amount",
       "realPricPlaceholder": "please enter paid amount (required)",

@@ -827,6 +827,8 @@
       "contactsIDCardPlaceholder": "请输入联系人身份证号",
       "select": "选择",
       "selectContactTitle": "选择联系人",
+      "selectDeceasedTitle": "选择安葬者",
+      "noBuriedRecord": "该墓位暂无下葬记录",
       "noContact": "该墓位暂无联系人",
       "realPrice": "实收金额",
       "realPricPlaceholder": "请必填实收金额",

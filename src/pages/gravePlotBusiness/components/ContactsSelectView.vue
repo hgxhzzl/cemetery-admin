@@ -7,7 +7,8 @@
       <div class="form-basic-container">
         <div class="form-basic-item">
           <div class="form-basic-container-title">
-            {{ $t('pages.gravePlotBusiness.selectContactTitle') }}
+            <!-- 标题默认“选择联系人”，安葬证设置等其它入口经 title 传入自定义标题（如“选择安葬者”）20261218 新增 -->
+            {{ title || $t('pages.gravePlotBusiness.selectContactTitle') }}
             <t-button class="cms-back-btn" style="float: right" theme="default" variant="text" @click="emit('back')">
               {{ $t('operate.backDetail') }}
               <rollback-icon size="16px" />
@@ -93,6 +94,8 @@ defineProps<{
   columns: PrimaryTableCol[];
   // 宿主 t-form 的数据模型（父页 formBusinessData，本视图无输入项、仅保持原表单上下文）
   formData?: Record<string, any>;
+  // 标题覆盖（默认选择联系人；安葬证设置视图传“选择安葬者”）20261218 新增
+  title?: string;
 }>();
 
 const emit = defineEmits<{

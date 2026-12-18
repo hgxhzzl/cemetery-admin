@@ -399,8 +399,13 @@
                    安葬者B/C/D 并入一行：前置空占位列，B/C/D 各占 8 列，C/D 去标题，合葬日期与工作单位顺延至下两行 20260928 修改 -->
               <!-- 安葬证设置视图字段（数据表 burial_cert）已拆至子组件 CertificateFormView（20261020 P2 S2 巨石拆分第一批）：
                    字段列经 inject 共享本页 formCertData（provide/inject），布局/宽度口径与原内联完全一致；
-                   提交/返回/证件生成逻辑仍留本页与 useCertificateForm，本标签仅按视图态挂载子组件。 -->
-              <certificate-form-view v-if="formMode === 'buried' && buriedEditMode === 'certificate'" />
+                   逝者关系下拉参考数据经 :options 传入，安葬者A-D「选择」按钮经 @open-deceased-select 回本页
+                   handleOpenCertDeceasedSelect；提交/返回/证件生成逻辑仍留本页与 useCertificateForm 20261218 新增 20261218 修改 -->
+              <certificate-form-view
+                v-if="formMode === 'buried' && buriedEditMode === 'certificate'"
+                :options="deceasedRelationOptions"
+                @open-deceased-select="handleOpenCertDeceasedSelect"
+              />
               <!-- 墓位备注形态字段（唯一可编辑字段备注，30 字上限）已拆至子组件 RemarkFormView（20261020 P2 S2 巨石拆分第五批）：
                    字段列经 inject 共享本页 formRemarkData（provide/inject），保存写 room.remark、返回仍读本页同一份数据；
                    输入框宽度覆盖 remark-fullrow-input 仍留本页 :deep（穿透深层元素照常命中） -->
@@ -561,6 +566,18 @@
       @back="handleCloseAdminfeeContactsSelect"
     />
     <!-- 付款人联系人选择页结束 20261203 新增 -->
+    <!-- 安葬者选择页（安葬证设置视图安葬者A-D「选择」按钮进入）：数据为该墓位活动下葬记录（buried 表），
+         选中后回填对应安葬者姓名并返回安葬证表单（buriedEditMode 仍为 certificate）20261218 新增 20261218 修改 -->
+    <deceased-select-view
+      v-if="isCertDeceasedSelectShow"
+      :room="formRoomData"
+      :records="certDeceasedRecords"
+      :columns="deceasedSelectColumns"
+      :form-data="formCertData"
+      @select="onSelectCertDeceased"
+      @back="handleCloseCertDeceasedSelect"
+    />
+    <!-- 安葬者选择页结束 20261218 新增 -->
     <!-- 收款人操作员选择页（销售形态收款人“选择”按钮进入）：选择本系统操作员回填收款人姓名并返回开单表单 20261204 新增 -->
     <operator-select-view
       v-if="isOperatorSelectShow"
@@ -675,6 +692,8 @@ import CertificateFormView from './components/CertificateFormView.vue';
 import ContactsFormView from './components/ContactsFormView.vue';
 // 联系人选择视图（整块独立视图）拆为页内子组件，选择/返回逻辑仍留本页，子组件纯展示 20261020 P2 #5 拆分
 import ContactsSelectView from './components/ContactsSelectView.vue';
+// 安葬者选择视图（安葬证设置安葬者A-D「选择」按钮进入）：数据为该墓位活动下葬记录，选择/返回逻辑仍留本页 20261218 新增
+import DeceasedSelectView from './components/DeceasedSelectView.vue';
 // 收款人操作员选择视图（与联系人选择视图同款交互）：列表取数/回填/返回留本页，子组件纯展示 20261204 新增
 import OperatorSelectView from './components/OperatorSelectView.vue';
 // 墓位备注形态字段列拆为页内子组件，纯展示：数据经 provide/inject 共享本页 formRemarkData（保存/返回仍留本页）20261020 P2 S2 拆分
@@ -748,12 +767,16 @@ const isContactsSelectShow = ref(false);
 const isAdminfeeContactsSelectShow = ref(false);
 // 收款人操作员选择页（销售形态）：选择本系统操作员回填收款人姓名，独立视图 key 互斥切换 20261204 新增
 const isOperatorSelectShow = ref(false);
+// 安葬者选择页（安葬证设置视图）：数据为下葬记录而非联系人，回填目标为安葬者A-D姓名，
+// 故同样用独立视图 key 互斥切换 20261218 新增 20261218 修改
+const isCertDeceasedSelectShow = ref(false);
 const { controlPageShow, scheduleControlPageShow } = usePageSwitch({
   list: isListShow,
   detail: isDetailShow,
   createModify: isCreateShow,
   contactsSelect: isContactsSelectShow,
   adminfeeContactsSelect: isAdminfeeContactsSelectShow,
+  certDeceasedSelect: isCertDeceasedSelectShow,
   operatorSelect: isOperatorSelectShow,
 });
 
@@ -1537,6 +1560,15 @@ const contactsColumns: PrimaryTableCol[] = [
   { title: translate('operate.operation'), colKey: 'op', width: 110, align: 'center' },
 ];
 
+// 安葬者选择页列定义：安葬者/安葬者身份证号/下葬日期 + 操作列逐行“选择”回填（数据取该墓位活动下葬记录）
+// 20261218 新增 20261218 修改
+const deceasedSelectColumns: PrimaryTableCol[] = [
+  { title: translate('pages.gravePlotBusiness.deceased'), colKey: 'deceased' },
+  { title: translate('pages.gravePlotBusiness.deceasedIDCard'), colKey: 'deceasedIDCard', width: 200 },
+  { title: translate('pages.gravePlotBusiness.burialDate'), colKey: 'burialDate' },
+  { title: translate('operate.operation'), colKey: 'op', width: 110, align: 'center' },
+];
+
 // 打开联系人选择页：查该墓位活动联系人（自有接口），无记录提示且不跳转（同下葬页）
 const handleOpenContactsSelect = async () => {
   const { idRoom } = formBusinessData.value;
@@ -1644,6 +1676,44 @@ const { formCertData, openCertificateView, saveCertificate } = useCertificateFor
 });
 // 将安葬证表单数据 Ref 提供给拆出的 CertificateFormView 子组件（inject 共享，子组件按字段 v-model 编辑即写回同一对象）20261020 P2 S2 拆分
 provide(certificateFormDataKey, formCertData);
+
+// ==================== 安葬证设置：安葬者A-D选择（数据为该墓位活动下葬记录，回填目标为对应安葬者姓名）20261218 新增 20261218 修改 ====================
+// 「选择」按钮点击时上抛目标字段（deceasedA-D），存入 certSelectTarget 供选中回填使用
+type CertDeceasedField = 'deceasedA' | 'deceasedB' | 'deceasedC' | 'deceasedD';
+const certSelectTarget = ref<CertDeceasedField>('deceasedA');
+// 安葬者选择页下葬记录列表（与下葬形态列表数据同口径，仅选择页使用）20261218 新增
+const certDeceasedRecords = ref<GravePlotBusinessModel[]>([]);
+
+// 打开安葬者选择页：查该墓位活动下葬记录（getGravePlotBusinessByRoom + buried），无记录提示且不跳转
+const handleOpenCertDeceasedSelect = async (field: CertDeceasedField) => {
+  certSelectTarget.value = field;
+  const { idRoom } = formCertData.value;
+  try {
+    const { list } = await getGravePlotBusinessByRoom(idRoom, 'buried');
+    if (!list || list.length === 0) {
+      return MessagePlugin.warning(translate('pages.gravePlotBusiness.noBuriedRecord'));
+    }
+    certDeceasedRecords.value = list;
+    controlPageShow('certDeceasedSelect');
+  } catch (e) {
+    logError(e);
+    // 失败必须让用户看见：只写控制台会让界面表现为“点了没反应”（口径同下葬形态联系人选择）
+    MessagePlugin.error(extractServerError(e) || translate('operate.listLoadFailedPrompt'));
+  }
+};
+
+// 选择安葬者：仅回填对应安葬者姓名（安葬证表单无安葬者电话/身份证字段），返回安葬证设置视图
+const onSelectCertDeceased = (row: GravePlotBusinessModel) => {
+  formCertData.value[certSelectTarget.value] = row.deceased ?? '';
+  certDeceasedRecords.value = [];
+  controlPageShow('createModify');
+};
+
+// 关闭安葬者选择页：返回安葬证设置视图，不改动已填内容
+const handleCloseCertDeceasedSelect = () => {
+  certDeceasedRecords.value = [];
+  controlPageShow('createModify');
+};
 
 // 下葬形态记录列表与三视图导航（回填/新增/取消/停留刷新）拆至页面局部模块 useBuriedForm，本页仅保留模板绑定与共享提交 20261022 巨石拆分
 // fillBusinessForm/resetBusinessForm/getRoomData 为页面共享逻辑经 deps 注入；buriedRecords 列表数据仍由 fillBusinessForm(…,'buried') 写入同一 ref

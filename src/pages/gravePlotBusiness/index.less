@@ -146,15 +146,9 @@
     width: 100% !important;
   }
 
-  // 安葬者B/C/D 一行三列：输入框填满各自 8 列列宽（三个等宽填满整行，适合一行显示），
-  // 覆盖 cms-form-inputs-fixed 的 322px !important（同 contacts-inline-input 的 wrap+inner 双层覆盖模式）20260928 新增
-  :deep(.cert-deceased-bcd-input.t-input__wrap) {
-    width: 100% !important;
-  }
-
-  :deep(.cert-deceased-bcd-input .t-input) {
-    width: 100% !important;
-  }
+  // 安葬者B/C/D 输入框：复用上方 contacts-inline-input 定宽 255px 规则（与安葬者A同款），
+  // 空值/有值宽度一致；原 cert-deceased-pick-input 自适应方案（wrap flex:1+min-width:0+width:auto）
+  // 在列宽由内容驱动时按占位符/文本伸缩，导致有值比空值宽，已弃用 20260928 新增 20261218 弃用自适应
 
   // 安葬证设置：工作单位/住址整行（span=12）输入框宽度占满整行，
   // 覆盖 cms-form-inputs-fixed 的 322px !important（同上 wrap+inner 双层覆盖模式）20260928 新增
@@ -202,9 +196,9 @@
   }
 }
 
-// ==================== 安葬证设置：证书视图专属布局（.cert-deceased-b-label / .cert-deceased-cd-item）已随字段拆至
-// CertificateFormView 子组件 scoped（目标元素迁入子组件后本页 scoped 不再命中）；
-// 仅输入框宽度覆盖（.cert-fullrow-input / .cert-deceased-bcd-input）仍留上方 .form-basic-container :deep（穿透深层元素照常命中） 20261020 P2 S2 拆分
+// ==================== 安葬证设置：证书视图专属布局（.cert-deceased-b-label / .cert-deceased-cd-item / .cert-deceased-pick）
+// 已随字段拆至 CertificateFormView 子组件 scoped（目标元素迁入子组件后本页 scoped 不再命中）；
+// 仅输入框宽度覆盖（.cert-fullrow-input / .contacts-inline-input）仍留上方 .form-basic-container :deep（穿透深层元素照常命中） 20261020 P2 S2 拆分 20261218 修改
 
 // ==================== 只读信息行（表单墓位信息，两列布局） ====================
 .info-block {
